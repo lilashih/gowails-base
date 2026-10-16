@@ -66,19 +66,6 @@
   --color-app-overlay: rgb(var(--app-overlay));
 }
 
-body {
-  color: rgb(var(--app-text));
-  background: rgb(var(--app-bg));
-}
-
-::-webkit-scrollbar-thumb {
-  background: rgb(var(--app-text-subtle) / 0.7);
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: rgb(var(--app-text-muted) / 0.9);
-}
-
 .markdown-body {
   color: rgb(var(--app-text));
   font-size: 0.95rem;
