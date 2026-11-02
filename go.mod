@@ -3,10 +3,14 @@ module gbase
 go 1.25.0
 
 require (
-	github.com/caarlos0/env/v6 v6.10.1
-	github.com/joho/godotenv v1.5.1
+	github.com/lilashih/configenv v0.1.0
 	github.com/wailsapp/wails/v3 v3.0.0-alpha2.110
 	golang.org/x/sys v0.43.0
+)
+
+require (
+	github.com/caarlos0/env/v6 v6.10.1 // indirect
+	github.com/joho/godotenv v1.5.1 // indirect
 )
 
 require (

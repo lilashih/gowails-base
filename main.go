@@ -22,7 +22,9 @@ func init() {
 }
 
 func main() {
-	config.Initialize()
+	if err := config.Initialize(); err != nil {
+		log.Fatalf("config 載入失敗：%v", err)
+	}
 	logger.Initialize()
 	logger.Log.Print("系統已啟動")
 
