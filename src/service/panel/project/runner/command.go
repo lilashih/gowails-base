@@ -2,7 +2,7 @@ package runner
 
 import (
 	"fmt"
-	"gbase/src/core/cmd/shell"
+	"gbase/src/cmd/shell"
 	"strings"
 	"time"
 )

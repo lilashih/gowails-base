@@ -7,7 +7,7 @@ import type { Events } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import type * as logger$0 from "../../../../../gbase/src/core/logger/models.js";
+import type * as logger$0 from "../../../../../gbase/src/logger/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import type * as log_viewer$0 from "../../../../../gbase/src/service/log_viewer/models.js";

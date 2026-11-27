@@ -36,7 +36,7 @@ func Info(format string, args ...any) {
 }
 
 func Warn(format string, args ...any) {
-	write("warning", format, args...)
+	write("warn", format, args...)
 }
 
 func Error(format string, args ...any) {
@@ -45,7 +45,20 @@ func Error(format string, args ...any) {
 
 func write(level, format string, args ...any) {
 	message := fmt.Sprintf(format, args...)
-	Log.Printf("[%s] %s", level, message)
+	logMu.RLock()
+	if Log != nil {
+		switch level {
+		case "debug":
+			Log.Debug(message)
+		case "info":
+			Log.Info(message)
+		case "warn":
+			Log.Warn(message)
+		case "error":
+			Log.Error(message)
+		}
+	}
+	logMu.RUnlock()
 	emit(Event{
 		Level:     level,
 		Message:   message,

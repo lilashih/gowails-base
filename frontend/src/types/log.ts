@@ -1,4 +1,4 @@
-export type LogLevel = "debug" | "info" | "warning" | "error" | string;
+export type LogLevel = "debug" | "info" | "warn" | "error" | string;
 
 export interface LiveLogEvent {
   level: LogLevel;

@@ -1,6 +1,6 @@
 package app_info
 
-import "gbase/src/core/config"
+import "gbase/src/config"
 
 type Service struct{}
 

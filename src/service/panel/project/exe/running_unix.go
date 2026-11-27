@@ -3,7 +3,7 @@
 package exe
 
 import (
-	"gbase/src/core/cmd/shell"
+	"gbase/src/cmd/shell"
 	"path"
 	"strings"
 )

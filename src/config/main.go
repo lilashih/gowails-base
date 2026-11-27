@@ -4,15 +4,17 @@ import "github.com/lilashih/configenv"
 
 var App AppConfig
 var Project ProjectConfig
-var Logger LoggerConfig
+var Log LogConfig
+
+// Logger 相容既有別名
+var Logger = &Log
 
 type configs struct {
 	*AppConfig
 	*ProjectConfig
-	*LoggerConfig
+	*LogConfig
 }
 
-// Initialize 載入設定；設定檔搜尋位置由共用套件處理。
 func Initialize() error {
-	return configenv.Load(&configs{&App, &Project, &Logger})
+	return configenv.Load(&configs{&App, &Project, &Log})
 }

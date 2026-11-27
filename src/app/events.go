@@ -1,7 +1,7 @@
 package app
 
 import (
-	"gbase/src/core/logger"
+	"gbase/src/logger"
 	"gbase/src/service/log_viewer"
 
 	"github.com/wailsapp/wails/v3/pkg/application"

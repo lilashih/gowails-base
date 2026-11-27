@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"gbase/src/core/config"
+	"gbase/src/config"
 )
 
 func TestConfigInitialize(t *testing.T) {
@@ -14,7 +14,7 @@ func TestConfigInitialize(t *testing.T) {
 		t.Fatal(err)
 	}
 	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, ".env"), []byte("APP_NAME=檔案名稱\nPROJECT_BASE_PATH=./custom-projects\nLOGGER_COMPRESS=false\n"), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, ".env"), []byte("APP_NAME=檔案名稱\nPROJECT_BASE_PATH=./custom-projects\nLOG_COMPRESS_OLD=false\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.Chdir(dir); err != nil {
@@ -26,13 +26,13 @@ func TestConfigInitialize(t *testing.T) {
 	if err := config.Initialize(); err != nil {
 		t.Fatal(err)
 	}
-	if config.App.Name != "檔案名稱" || config.App.Mode != "release" {
+	if config.App.Name != "程序名稱" || config.App.Mode != "release" {
 		t.Fatalf("應用設定載入錯誤：%+v", config.App)
 	}
 	if config.Project.BasePath != "./custom-projects" || config.Project.Json != "project.json" {
 		t.Fatalf("專案設定載入錯誤：%+v", config.Project)
 	}
-	if config.Logger.Compress != "false" {
+	if config.Logger.CompressOld != "false" || config.Log.CompressOld != "false" {
 		t.Fatalf("日誌設定載入錯誤：%+v", config.Logger)
 	}
 	if got := os.Getenv("APP_NAME"); got != "程序名稱" {

@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"sync"
 
-	"gbase/src/core/cmd/explore"
-	"gbase/src/core/logger"
+	"gbase/src/cmd/explore"
+	"gbase/src/logger"
 	"gbase/src/service/panel/project"
 
 	"github.com/wailsapp/wails/v3/pkg/application"

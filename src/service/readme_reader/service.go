@@ -2,7 +2,7 @@ package readme_reader
 
 import (
 	"fmt"
-	"gbase/src/core/helper"
+	"gbase/src/helper"
 	"os"
 	"path/filepath"
 	"strings"

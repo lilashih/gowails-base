@@ -1,10 +1,22 @@
-# panel
+# Go／Wails3 桌面應用基礎框架
 
-`panel` 是一個以 Wails3、Go、Vue 3 建立的桌面管理工具，主要用途是集中管理專案、檢視應用程式日誌，並透過桌面視窗提供穩定的操作介面。
+本專案是一套以 Go、Wails3、Vue 3 與 TypeScript 建立的桌面應用基礎框架。它提供前後端通訊、服務註冊、事件、設定、日誌、跨平台指令、路由、狀態管理與建置流程，可作為開發其他桌面工具的起點。
 
-本專案目前採用 Wails3 架構，後端以 `application.Service` 註冊服務，前端使用 Wails3 generated bindings 呼叫 Go 方法。
+目前內建的專案面板、日誌檢視器與開發指南，是建立在這套框架上的功能實例，應用程式預設名稱為 `Panel`，開發新工具時，可依需求調整設定與頁面，而不必把用途侷限於專案管理。
 
-## ▍主要功能
+後端以 Wails3 `application.Service` 註冊服務，前端透過產生的 bindings 呼叫 Go 方法，並透過事件接收即時資料。
+
+## ▍框架基礎
+
+- **應用程式組裝**：`main.go` 保持精簡，`src/app` 集中建立服務、註冊服務與事件。
+- **後端分層**：`src/service/<feature>` 放業務功能，`src/config`、`src/logger`、`src/helper`、`src/cmd` 放共用能力。
+- **前後端通訊**：Wails3 bindings 提供 Go 方法呼叫，typed events 提供後端推送。
+- **前端骨架**：Vue Router、Pinia、共用元件、語意色彩 token 與統一的事件註冊入口。
+- **執行與發佈**：`.env` 設定、嵌入前端資源、Wails3 開發與跨平台建置工作流程。
+
+新增工具功能時，通常在 `src/service/<feature>` 建立服務，於 `src/app` 完成註冊，再於 `frontend/src/pages` 建立頁面，共用狀態與元件分別放在 `frontend/src/stores`、`frontend/src/components`，以下章節說明目前框架提供的實例與實際目錄。
+
+## ▍內建功能實例
 
 ### 專案面板
 
@@ -17,7 +29,7 @@
 - 啟動專案。
 - 停止專案。
 - 執行安裝或重建依賴指令。
-- 操作過程會寫入 log，並同步顯示於前端即時日誌面板。
+- 操作過程會寫入 `log`，並同步顯示於前端即時日誌面板。
 
 後端會依 `project.json` 中符合目前作業系統的設定建立 runner。Windows、Linux、macOS 等平台差異由後端處理，前端不需要判斷作業系統。
 
@@ -32,31 +44,31 @@
 - 分批讀取檔案開頭與後續內容。
 - 計算總行數。
 - 搜尋、篩選、標記文字。
-- tail follow，即時追蹤目前 log 檔新增內容。
-- 開啟 log 檔所在資料夾。
+- `tail follow`，即時追蹤目前 `log` 檔新增內容。
+- 開啟 `log` 檔所在資料夾。
 
 ### 開發指南
 
-前端提供 README 閱讀器，可透過後端 API 取得可閱讀文件清單與內容。
+前端提供 `README` 閱讀器，可透過後端 `API` 取得可閱讀文件清單與內容。
 
 ### 即時日誌
 
-後端可透過 `logger.Info`、`logger.Warn`、`logger.Error`、`logger.Debug` 寫入檔案並同步事件到前端。前端由全域 log store 統一接收 `log` event，不在各頁面重複註冊事件。
+後端可透過 `logger.Info`、`logger.Warn`、`logger.Error`、`logger.Debug` 寫入檔案並同步事件到前端；前端由全域 `log store` 統一接收 `log event`，不在各頁面重複註冊事件。
 
 ## ▍技術架構
 
 | 類別 | 技術 |
 | --- | --- |
-| 桌面框架 | Wails3 |
-| 後端 | Go |
+| 桌面框架 | `Wails3` |
+| 後端 | `Go` |
 | 後端服務註冊 | `github.com/wailsapp/wails/v3/pkg/application` |
-| 前端 | Vue 3、TypeScript、Vite |
-| 前端狀態 | Pinia |
-| 前端路由 | Vue Router |
-| 樣式 | Tailwind CSS 4、CSS theme token |
-| 圖示 | lucide-vue-next |
-| 大型清單 | vue3-virtual-scroller |
-| 設定 | `.env`、`src/core/config` |
+| 前端 | `Vue 3`、`TypeScript`、`Vite` |
+| 前端狀態 | `Pinia` |
+| 前端路由 | `Vue Router` |
+| 樣式 | `Tailwind CSS 4`、`CSS theme token` |
+| 圖示 | `lucide-vue-next` |
+| 大型清單 | `vue3-virtual-scroller` |
+| 設定 | `.env`、`src/config` |
 
 ## ▍目錄架構
 
@@ -66,7 +78,6 @@
 ├── Taskfile.yml                    # Wails3 task 與開發指令
 ├── build/
 │   └── config.yml                  # Wails3 專案與 dev mode 設定
-├── docs/                           # 開發規畫與設計文件
 ├── frontend/                       # Vue 3 前端
 │   ├── bindings/                   # Wails3 產生的前後端 bindings
 │   ├── src/
@@ -76,24 +87,26 @@
 │   │   ├── router/                 # 路由設定
 │   │   ├── stores/                 # Pinia store
 │   │   ├── styles/                 # Tailwind 與主題樣式
-│   │   └── types/                  # TypeScript 型別
-│   └── package.json
+│   │   ├── types/                  # TypeScript 型別
+│   │   ├── App.vue                 # 前端根元件
+│   │   ├── main.ts                 # Vue 應用程式入口
+│   │   └── vite-env.d.ts           # Vite 型別宣告
+│   ├── index.html                  # 前端 HTML 入口
+│   ├── package.json
+│   └── vite.config.ts              # Vite 設定
 ├── src/
 │   ├── app/                        # Wails3 app 組裝層
-│   ├── core/                       # 核心共用能力
-│   │   ├── cmd/                    # shell、explore 等跨平台指令
-│   │   ├── config/                 # 環境變數與設定
-│   │   ├── def/                    # 共用常數
-│   │   ├── helper/                 # 共用 helper
-│   │   └── logger/                 # 日誌與前端事件
+│   ├── cmd/                        # shell、explore 等跨平台指令
+│   ├── config/                     # 環境變數與設定
+│   ├── helper/                     # 共用 helper
+│   ├── logger/                     # 日誌與前端事件
 │   └── service/                    # 後端服務層
 │       ├── app_info/               # 應用程式資訊服務
 │       ├── log_viewer/             # 日誌檢視服務
 │       ├── panel/                  # 專案面板服務
 │       └── readme_reader/          # README 閱讀服務
-├── storage/
-│   └── log/                        # 應用程式日誌
-└── release/                        # 發佈或本機執行資源
+└── storage/
+    └── log/                        # 應用程式日誌
 ```
 
 ## ▍後端架構
@@ -141,22 +154,21 @@ var assets embed.FS
 - `log`
 - `logViewer:tail`
 
-### `src/core`
+### 共用套件
 
-`src/core` 放跨功能共用能力，不放特定頁面的業務邏輯。
+`src/cmd`、`src/config`、`src/helper`、`src/logger` 放跨功能共用能力，不放特定頁面的業務邏輯。
 
 | 目錄 | 說明 |
 | --- | --- |
 | `cmd/explore` | 跨平台開啟資料夾 |
 | `cmd/shell` | 跨平台執行 shell 指令、timeout、環境變數補強 |
 | `config` | 載入 `.env` 與預設設定 |
-| `def` | 共用格式與常數 |
 | `helper` | 路徑、檔案、時間、結構轉換等 helper |
 | `logger` | 每日日誌、壓縮、前端事件、Wails3 slog adapter |
 
 ### `src/service`
 
-`src/service` 依功能切分 package。每個 service 對應一組前端可呼叫的後端能力。
+`src/service` 依功能切分 package，每個 service 對應一組前端可呼叫的後端能力。
 
 新增服務時應遵守：
 
@@ -184,7 +196,7 @@ func (s *Service) ServiceShutdown() error {
 
 ### 專案目錄
 
-專案清單由 `PROJECT_BASE_PATH` 指定。預設值是：
+專案清單由 `PROJECT_BASE_PATH` 指定，預設值是：
 
 ```env
 PROJECT_BASE_PATH=./projects
@@ -192,15 +204,15 @@ PROJECT_BASE_PATH=./projects
 
 路徑規則：
 
-- 可使用絕對路徑，如 C:\projects。
-- 可使用相對路徑，相對於 runtime base path。
-- `APP_MODE=release` 時，runtime base path 優先使用執行檔所在目錄。
-- 非 release 模式會使用目前工作目錄，方便 `wails3 dev` 與 IDE 開發。
-- 支援一般資料夾與 symlink。
+- 可使用絕對路徑，如 `C:\projects`。
+- 可使用相對路徑，相對於 `runtime base path`。
+- `APP_MODE=release` 時，`runtime base path` 優先使用執行檔所在目錄。
+- 非 `release` 模式會使用目前工作目錄，方便 `wails3 dev` 與 `IDE` 開發。
+- 支援一般資料夾與 `symlink`。
 
 ### `project.json`
 
-每個專案資料夾底下需放置 `project.json`。此檔案必須是陣列格式，且每筆設定可對應不同作業系統。
+每個專案資料夾底下需放置 `project.json`，此檔案必須是陣列格式，且每筆設定可對應不同作業系統。
 
 必要欄位：
 
@@ -247,38 +259,38 @@ Windows 與 Linux 共用設定範例：
     "os": "windows",
     "title": "執行檔專案設定範例",
     "type": "exe",
-    "key": "app_windows.exe",
-    "start": "start /B app_windows.exe",
-    "stop": "taskkill /IM app_windows.exe /F",
-    "install": "app_windows.exe migrate"
+    "key": "app",
+    "start": "start /B app.exe",
+    "stop": "taskkill /IM app.exe /F",
+    "install": "app.exe migrate"
   },
   {
     "os": "linux",
     "title": "執行檔專案設定範例",
     "type": "exe",
-    "key": "app_linux",
-    "start": "nohup ./app_linux > ./app.log 2>&1 &",
-    "stop": "pkill -f app_linux",
-    "install": "./app_linux migrate"
+    "key": "app",
+    "start": "nohup ./app > ./app.log 2>&1 &",
+    "stop": "pkill -f app",
+    "install": "./app migrate"
   }
-]
+] 
 ```
 
 ### runner 行為
 
 | 類型 | 適用情境 | 執行狀態判斷 |
 | --- | --- | --- |
-| `pm2` | Node.js、前端服務、由 PM2 管理的常駐服務 | 執行 `pm2 jlist`，比對 `name == key` 且狀態為 `online` |
-| `exe` | 一般執行檔或自行管理的常駐 process | Windows 透過 task list 判斷；Unix-like 透過 process list 判斷 |
+| `pm2` | `Node.js`、前端服務、由 `PM2` 管理的常駐服務 | 執行 `pm2 jlist`，比對 `name == key` 且狀態為 `online` |
+| `exe` | 一般執行檔或自行管理的常駐 `process` | `Windows` 透過 `task list` 判斷，`Unix-like` 透過 `process list` 判斷 |
 
-啟動與停止指令有 30 秒 timeout。若指令本身是常駐服務，必須自行背景化並結束，否則 Panel 會等待到 timeout。
+啟動與停止指令有 30 秒 timeout。若指令本身是常駐服務，必須自行背景化並結束，否則 `Panel` 會等待到 `timeout`。
 
 建議：
 
-- Windows 常駐啟動可使用 `start /B ...`。
-- Linux 常駐啟動可使用 `nohup ... > app.log 2>&1 &`。
-- `pm2` 的 `key` 必須與 PM2 process name 一致。
-- `exe` 的 `key` 應填可辨識的 process 名稱，不要只填顯示名稱。
+- `Windows` 常駐啟動可使用 `start /B ...`。
+- `Linux` 常駐啟動可使用 `nohup ... > app.log 2>&1 &`。
+- `pm2` 的 `key` 必須與 `PM2 process name` 一致。
+- `exe` 的 `key` 應填可辨識的 `process` 名稱，不要只填顯示名稱。
 
 ## ▍日誌系統
 
@@ -299,12 +311,10 @@ log-YYYY-MM-DD.log
 日誌特性：
 
 - 每日自動換檔。
-- `LOGGER_COMPRESS=true` 時，過期 log 會自動壓縮為 `.gz`。
-- 寫入前會移除 ANSI 顏色控制碼。
-- `logger.Log` 為標準 library `*log.Logger`的包裝，因此可以直接使用 `log` 的方法與行為：
+- `LOG_COMPRESS_OLD=true` 時，過期 `log` 會自動壓縮為 `.gz`。
+- `logger.Log` 為 `*godailylog.Logger` 實例，提供完整日誌方法：
     - 可直接使用 `Print/Printf/Println`、`Fatal/Fatalf`、`Panic/Panicf` 等方法。
-    - 預設使用 `flags` `log.LstdFlags | log.Lshortfile`（含時間戳與呼叫來源檔案:行號）。  
-- `logger.Info`、`logger.Warn`、`logger.Error`、`logger.Debug` 會寫檔並推送 `log` event 給前端。
+- `logger.Info`、`logger.Warn`、`logger.Error`、`logger.Debug` 會寫檔並推送 `log` `event` 給前端。
 
 ### 後端使用方式
 
@@ -321,11 +331,11 @@ logger.Info("正在啟動服務：%s", name)
 logger.Error("啟動失敗：%v", err)
 ```
 
-Wails3 framework logger 由 `logger.NewSlogLogger(slog.LevelInfo)` 接到本專案 logger，讓框架層 log 也能進入既有日誌系統。
+`Wails3 framework logger` 由 `logger.NewSlogLogger(slog.LevelInfo)` 接到本專案自訂義的 `logger`，讓 `Wails3` 框架層 `log` 也能進入既有日誌系統。
 
 ## ▍環境變數
 
-設定由 `src/core/config` 初始化，會先套用預設值，再嘗試讀取 `.env`。
+設定由 `src/config` 初始化，會先套用預設值，再嘗試讀取 `.env`。
 
 `.env` 不存在時，程式仍會用預設值啟動。
 
@@ -337,46 +347,46 @@ Wails3 framework logger 由 `logger.NewSlogLogger(slog.LevelInfo)` 接到本專�
 | `APP_BASE_PATH` | `./` | 應用程式基準路徑設定 |
 | `PROJECT_BASE_PATH` | `./projects` | 專案面板掃描的專案根目錄 |
 | `PROJECT_JSON` | `project.json` | 專案設定檔名稱 |
-| `LOGGER_COMPRESS` | `true` | 是否壓縮過期日誌 |
+| `LOG_COMPRESS_OLD` | `true` | 是否壓縮過期日誌 |
 
 本機開發常見 `.env`：
 
 ```env
 APP_MODE=debug
 PROJECT_BASE_PATH=C:\projects
-LOGGER_COMPRESS=false
+LOG_COMPRESS_OLD=false
 ```
 
 ## ▍前端架構
 
-前端位於 `frontend`，使用 Vue 3、TypeScript、Vite、Pinia、Vue Router 與 Tailwind CSS 4。
+前端位於 `frontend`，使用 `Vue 3`、`TypeScript`、`Vite`、`Pinia`、`Vue Router` 與 `Tailwind CSS 4`。
 
 ### 主要結構
 
 ```text
-frontend/src
-├── App.vue
-├── main.ts
-├── components/
-│   ├── layout/                    # AppShell、SidebarNav
-│   ├── log/                       # LiveLogPanel、LogLevelBadge
-│   └── ui/                        # Button、EmptyState、StatusBadge 等
-├── composables/
-│   └── useWailsEvents.ts          # 統一註冊 Wails3 events
-├── pages/
-│   ├── PanelPage.vue
-│   └── LogViewerPage.vue
-├── router/
-│   ├── index.ts
-│   └── routes.ts
-├── stores/
-│   ├── loading.ts
-│   ├── logs.ts
-│   └── projects.ts
-├── styles/
-│   ├── app.css
-│   └── style.css
-└── types/
+frontend/
+├── bindings/                       # Wails3 產生的 Go 服務呼叫與事件型別
+├── index.html                      # HTML 入口與 Vue 掛載點
+├── vite.config.ts                  # Vite 插件、開發伺服器與路徑別名設定
+└── src/
+    ├── App.vue                     # 根元件，組合應用外框與載入遮罩
+    ├── main.ts                     # 建立 Vue、安裝 Pinia 與 Router、註冊事件
+    ├── vite-env.d.ts               # Vite 的 TypeScript 型別宣告
+    ├── components/
+    │   ├── layout/                # 應用外框與側邊導覽
+    │   ├── log/                   # 即時日誌面板與等級徽章
+    │   └── ui/                    # 按鈕、狀態標籤、空狀態等共用元件
+    ├── composables/
+    │   └── useWailsEvents.ts      # 集中註冊 Wails 事件並更新日誌 store
+    ├── pages/                     # 專案面板、日誌檢視與開發指南頁面
+    ├── router/
+    │   ├── index.ts               # 建立使用 hash history 的 Router
+    │   └── routes.ts              # 路由與側邊選單資料
+    ├── stores/                    # 專案、應用資訊、即時日誌與載入狀態
+    ├── styles/
+    │   ├── app.css                # 載入 Tailwind、基礎頁面與捲軸樣式
+    │   └── style.css              # 語意色彩 token 與共用內容樣式
+    └── types/                     # 日誌資料與第三方套件型別
 ```
 
 ### 路由

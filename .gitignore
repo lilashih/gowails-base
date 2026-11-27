@@ -12,7 +12,8 @@ build/android/gen/
 frontend/.vite-dev.log
 frontend/.vite-dev.err.log
 /.gocache*
-release/storage
+bin/storage
+test/storage
 node_modules
 /tmp
 /.tmp

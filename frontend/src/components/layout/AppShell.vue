@@ -60,7 +60,7 @@ onMounted(() => {
         </Transition>
         <button
           type="button"
-          class="flex h-9 w-full items-center gap-3 rounded-md px-3.5 py-2 text-xs text-app-text-muted transition hover:bg-app-bg hover:text-app-text overflow-hidden"
+          class="flex h-9 w-full items-center gap-3 rounded-md px-3.5 py-2 text-xs text-app-text-muted transition cursor-pointer hover:bg-app-bg hover:text-app-text overflow-hidden"
           :aria-label="sidebarCollapsed ? '展開選單' : '收合選單'"
           :title="sidebarCollapsed ? '展開選單' : '收合選單'"
           @click="sidebarCollapsed = !sidebarCollapsed"
@@ -86,7 +86,7 @@ onMounted(() => {
         <div class="min-w-0">
           <p class="truncate text-lg font-semibold text-app-text">{{ route.meta.title || ' ' }}</p>
         </div>
-        <IconButton :label="logPanelOpen ? '收合右側 log' : '展開右側 log'" @click="logPanelOpen = !logPanelOpen">
+        <IconButton class="cursor-pointer" :label="logPanelOpen ? '收合右側 log' : '展開右側 log'" @click="logPanelOpen = !logPanelOpen">
           <PanelRightClose v-if="logPanelOpen" class="h-4 w-4" />
           <PanelRightOpen v-else class="h-4 w-4" />
         </IconButton>

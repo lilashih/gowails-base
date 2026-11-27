@@ -1,7 +1,7 @@
 package helper
 
 import (
-	"gbase/src/core/config"
+	"gbase/src/config"
 )
 
 func IsRelease() bool {

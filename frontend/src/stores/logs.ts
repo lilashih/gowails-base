@@ -1,4 +1,4 @@
-import { computed, ref } from "vue";
+import { ref } from "vue";
 import { defineStore } from "pinia";
 import type { LiveLogEvent } from "@/types/log";
 
@@ -14,9 +14,6 @@ function formatLogTime(date = new Date()) {
 export const useLogsStore = defineStore("logs", () => {
   const logs = ref<LiveLogEvent[]>([]);
   const maxItems = ref(500);
-  const unreadCount = ref(0);
-
-  const latest = computed(() => logs.value[logs.value.length - 1] ?? null);
 
   function addLog(payload: LiveLogEvent) {
     logs.value.push({
@@ -28,25 +25,16 @@ export const useLogsStore = defineStore("logs", () => {
     if (logs.value.length > maxItems.value) {
       logs.value.splice(0, logs.value.length - maxItems.value);
     }
-    unreadCount.value += 1;
   }
 
   function clearLogs() {
     logs.value = [];
-    unreadCount.value = 0;
-  }
-
-  function markRead() {
-    unreadCount.value = 0;
   }
 
   return {
     logs,
     maxItems,
-    unreadCount,
-    latest,
     addLog,
     clearLogs,
-    markRead,
   };
 });

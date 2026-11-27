@@ -6,8 +6,8 @@ const props = defineProps<{
 function levelClass() {
   switch (props.level) {
     case "error":
-      return "bg-app-danger-soft text-app-danger ring-app-danger/30";
-    case "warning":
+      return "bg-app-danger-badge text-app-danger ring-app-danger/50";
+    case "warn":
       return "bg-app-warning-soft text-app-warning ring-app-warning/30";
     case "debug":
       return "bg-app-bg text-app-text-muted ring-app-border";

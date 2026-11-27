@@ -51,11 +51,11 @@
 ### 後端
 
 - 業務服務放在 `src/service/<feature>`。
-- 共用能力放在 `src/core`。
+- 共用能力放在 `src/cmd`、`src/config`、`src/helper`、`src/logger`。
 - Wails3 service 統一由 `src/app/services.go` 註冊。
 - 不要在 `main.go` 堆疊業務邏輯。
-- 不要在 `src/core` 直接依賴特定頁面。
-- 需要跨平台行為時，優先使用既有 `core/cmd`、`helper`、runner 分層。
+- 共用套件不要直接依賴特定頁面。
+- 需要跨平台行為時，優先使用既有 `src/cmd`、`src/helper`、runner 分層。
 - log 請優先使用 `logger` package，不要直接散落 `fmt.Println`。
 
 ### 前端

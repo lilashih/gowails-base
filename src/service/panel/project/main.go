@@ -3,9 +3,9 @@ package project
 import (
 	"encoding/json"
 	"errors"
-	"gbase/src/core/config"
-	"gbase/src/core/helper"
-	"gbase/src/core/logger"
+	"gbase/src/config"
+	"gbase/src/helper"
+	"gbase/src/logger"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -40,30 +40,30 @@ func NewProjects() ([]*Project, error) {
 			cfgPath := filepath.Join(path, dir, config.Project.Json)
 			data, err := os.ReadFile(cfgPath)
 			if err != nil {
-				logger.Log.Printf("讀取 %s 失敗: %v", entry.Name(), err)
+				logger.Warn("讀取 %s 失敗: %v", entry.Name(), err)
 				continue
 			}
 
 			var configs []ProjectConfig
 			if err := json.Unmarshal(data, &configs); err != nil {
-				logger.Log.Printf("解析 %s 失敗: project.json 必須為陣列格式: %v", entry.Name(), err)
+				logger.Warn("解析 %s 失敗: project.json 必須為陣列格式: %v", entry.Name(), err)
 				continue
 			}
 
 			cfg, ok := findConfigForCurrentOS(configs)
 			if !ok {
-				logger.Log.Printf("專案 %s 找不到 %s 對應的設定，已跳過", entry.Name(), runtime.GOOS)
+				logger.Warn("專案 %s 找不到 %s 對應的設定，已跳過", entry.Name(), runtime.GOOS)
 				continue
 			}
 
 			if cfg.Title == "" || cfg.Key == "" || cfg.Type == "" || cfg.Start == "" || cfg.Stop == "" {
-				logger.Log.Printf("設定檔 %s 缺少必要欄位，已跳過", entry.Name())
+				logger.Warn("設定檔 %s 缺少必要欄位，已跳過", entry.Name())
 				continue
 			}
 
 			p := buildProject(cfg, filepath.Join(path, dir))
 			if p == nil {
-				logger.Log.Printf("不支援的專案類型: %s", cfg.Type)
+				logger.Warn("不支援的專案類型: %s", cfg.Type)
 				continue
 			}
 
@@ -98,21 +98,21 @@ func readProjectDir(elem ...string) (string, []fs.DirEntry, error) {
 	basePath, err := helper.GetRuntimeBasePath()
 	if err != nil {
 		message := "開啟 projects 目錄失敗"
-		logger.Log.Printf("%s：%v", message, err)
+		logger.Error("%s：%v", message, err)
 		return "", entries, errors.New(message)
 	}
 
 	path, err := resolveProjectDir(basePath, elem...)
 	if err != nil {
 		message := "解析 projects 目錄路徑失敗"
-		logger.Log.Printf("%s：%v", message, err)
+		logger.Error("%s：%v", message, err)
 		return "", entries, errors.New(message)
 	}
 
 	entries, err = os.ReadDir(path)
 	if err != nil {
 		message := "讀取 projects 目錄失敗"
-		logger.Log.Printf("%s：%v", message, err)
+		logger.Error("%s：%v", message, err)
 		return "", entries, errors.New(message)
 	}
 

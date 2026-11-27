@@ -15,8 +15,8 @@ package pm2
 import (
 	"encoding/json"
 	"fmt"
-	"gbase/src/core/cmd/shell"
-	"gbase/src/core/logger"
+	"gbase/src/cmd/shell"
+	"gbase/src/logger"
 	"gbase/src/service/panel/project/runner"
 	"strings"
 )
@@ -41,7 +41,7 @@ func New(config runner.Config, path string) *Runner {
 func (r *Runner) CheckRunning() bool {
 	online, err := isServiceOnline(r.Config.Key, r.Path)
 	if err != nil {
-		logger.Log.Printf("檢查 pm2 服務 %s 是否啟用失敗：%v", r.Config.Title, err)
+		logger.Warn("檢查 pm2 服務 %s 是否啟用失敗：%v", r.Config.Title, err)
 	}
 
 	return online

@@ -14,7 +14,7 @@ withDefaults(
 <template>
   <button
     :class="[
-      'inline-flex items-center justify-center gap-2 rounded-md border font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-primary/40 disabled:cursor-not-allowed disabled:opacity-50',
+      'inline-flex items-center justify-center gap-2 rounded-md border font-medium cursor-pointer transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-primary/40 disabled:cursor-not-allowed disabled:opacity-50',
       size === 'sm' ? 'h-8 px-2.5 text-xs' : 'h-9 px-3 text-sm',
       variant === 'primary' && 'border-app-success bg-app-success text-app-text-inverse hover:bg-app-success-hover',
       variant === 'secondary' && 'border-app-border bg-app-surface text-app-text hover:bg-app-surface-muted',

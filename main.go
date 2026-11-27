@@ -8,8 +8,8 @@ import (
 	"time"
 
 	backendapp "gbase/src/app"
-	"gbase/src/core/config"
-	"gbase/src/core/logger"
+	"gbase/src/config"
+	"gbase/src/logger"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
@@ -25,7 +25,12 @@ func main() {
 	if err := config.Initialize(); err != nil {
 		log.Fatalf("config 載入失敗：%v", err)
 	}
-	logger.Initialize()
+	if err := logger.Initialize(); err != nil {
+		log.Fatalf("初始化 log 失敗：%v", err)
+	}
+	defer func() {
+		_ = logger.Close()
+	}()
 	logger.Log.Print("系統已啟動")
 
 	backend := backendapp.New()

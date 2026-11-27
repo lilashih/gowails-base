@@ -1,7 +1,7 @@
 package app
 
 import (
-	"gbase/src/core/logger"
+	"gbase/src/logger"
 	"gbase/src/service/app_info"
 	"gbase/src/service/log_viewer"
 	"gbase/src/service/panel"

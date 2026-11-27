@@ -2,14 +2,14 @@ package helper
 
 import (
 	"fmt"
-	"gbase/src/core/config"
+	"gbase/src/config"
 	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
 )
 
-func IsFileExists(path string) bool {
+func IsFileExist(path string) bool {
 	_, err := os.Stat(path)
 	return err == nil
 }

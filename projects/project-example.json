@@ -3,18 +3,18 @@
     "os": "windows",
     "title": "執行檔專案設定範例",
     "type": "exe",
-    "key": "app_windows",
-    "start": "start /B app_windows.exe",
-    "stop": "taskkill /IM app_windows.exe /F",
-    "install": "app_windows.exe migrate"
+    "key": "app",
+    "start": "start /B app.exe",
+    "stop": "taskkill /IM app.exe /F",
+    "install": "app.exe migrate"
   },
   {
     "os": "linux",
     "title": "執行檔專案設定範例",
     "type": "exe",
-    "key": "app_linux",
-    "start": "nohup ./app_linux > ./app.log 2>&1 &",
-    "stop": "pkill -f app_linux",
-    "install": "./app_linux migrate"
+    "key": "app",
+    "start": "nohup ./app > ./app.log 2>&1 &",
+    "stop": "pkill -f app",
+    "install": "./app migrate"
   }
 ] 

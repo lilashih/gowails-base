@@ -4,7 +4,7 @@ package exe
 
 import (
 	"encoding/csv"
-	"gbase/src/core/cmd/shell"
+	"gbase/src/cmd/shell"
 	"io"
 	"strings"
 )

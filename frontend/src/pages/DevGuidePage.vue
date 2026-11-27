@@ -278,9 +278,9 @@ onMounted(() => {
               </option>
             </select>
           </label>
-          <AppButton size="sm" :disabled="loading" @click="loadDocuments">
+          <AppButton :disabled="loading" @click="loadDocuments">
             <RefreshCw class="h-4 w-4" />
-            重新整理
+            <span class="text-sm">重新整理</span>
           </AppButton>
         </div>
       </div>

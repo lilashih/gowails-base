@@ -56,7 +56,7 @@ watch(follow, (enabled) => {
             type="button"
             aria-label="跳到底部"
             title="跳到底部"
-            class="inline-flex h-7 w-7 items-center justify-center rounded text-app-text-subtle transition hover:text-app-text-inverse focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-primary/40"
+            class="inline-flex h-7 w-7 items-center justify-center rounded text-app-text-subtle transition cursor-pointer hover:text-app-text-inverse focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-primary/40"
             @click="scrollToBottom"
           >
             <ChevronsDown class="h-4 w-4" />
@@ -65,7 +65,7 @@ watch(follow, (enabled) => {
             type="button"
             aria-label="清除"
             title="清除"
-            class="inline-flex h-7 w-7 items-center justify-center rounded text-app-text-subtle transition hover:text-app-text-inverse focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-primary/40"
+            class="inline-flex h-7 w-7 items-center justify-center rounded text-app-text-subtle transition cursor-pointer hover:text-app-text-inverse focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-primary/40"
             @click="logsStore.clearLogs()"
           >
             <Eraser class="h-4 w-4" />
@@ -74,18 +74,18 @@ watch(follow, (enabled) => {
       </div>
     </header>
 
-    <div ref="panelRef" class="min-h-0 flex-1 overflow-auto px-3 py-2 font-mono text-xs leading-5">
+    <div ref="panelRef" class="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-3 py-2 font-mono text-xs leading-5">
       <div v-if="logs.length === 0" class="flex h-full items-center justify-center text-app-text-muted">
         尚無即時訊息
       </div>
       <div
         v-for="(item, index) in logs"
         :key="`${item.timestamp}-${index}`"
-        class="grid grid-cols-[3.5rem_2.8rem_1fr] gap-2 border-b border-app-log-divider/5 py-1"
+        class="grid min-w-0 grid-cols-[4rem_2.8rem_minmax(0,1fr)] gap-2 border-b border-app-log-divider/5 py-1"
       >
         <span class="mono-tabular text-app-text-muted">{{ item.timestamp }}</span>
         <LogLevelBadge :level="item.level" />
-        <span class="break-words text-app-text-inverse/90">{{ item.message }}</span>
+        <span class="min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere] text-app-text-inverse/90">{{ item.message }}</span>
       </div>
     </div>
   </aside>
