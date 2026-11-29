@@ -3,26 +3,26 @@
 #
 # The lines below are called `modelines`. See `:help modeline`
 
-name: "panel"
+name: "gowails-base"
 arch: ${GOARCH}
 platform: "linux"
 version: "2.0.0"
 section: "default"
 priority: "extra"
 maintainer: ${GIT_COMMITTER_NAME} <${GIT_COMMITTER_EMAIL}>
-description: "Panel"
-vendor: "GBase"
+description: "Go／Wails3 桌面應用基礎框架"
+vendor: "gowailsbase"
 homepage: "https://wails.io"
 license: "MIT"
 release: "1"
 
 contents:
-  - src: "./bin/panel"
-    dst: "/usr/local/bin/panel"
+  - src: "./bin/gowails-base"
+    dst: "/usr/local/bin/gowails-base"
   - src: "./build/appicon.png"
-    dst: "/usr/share/icons/hicolor/128x128/apps/panel.png"
-  - src: "./build/linux/panel.desktop"
-    dst: "/usr/share/applications/panel.desktop"
+    dst: "/usr/share/icons/hicolor/128x128/apps/gowails-base.png"
+  - src: "./build/linux/gowails-base.desktop"
+    dst: "/usr/share/applications/gowails-base.desktop"
 
 # Default dependencies for the GTK4 + WebKitGTK 6.0 stack (Ubuntu 24.04+ / Debian 13+)
 depends:

@@ -5,10 +5,10 @@ version: '3'
 
 # This information is used to generate the build assets.
 info:
-  companyName: "GBase" # The name of the company
-  productName: "GBase Panel" # The name of the application
-  productIdentifier: "local.gbase.panel" # The unique product identifier
-  description: "Panel" # The application description
+  companyName: "gowailsbase" # The name of the company
+  productName: "GoWails" # The name of the application
+  productIdentifier: "local.gowailsbase" # The unique product identifier
+  description: "Go／Wails3 桌面應用基礎框架" # The application description
   copyright: "(c) 2026" # Copyright text
   comments: "Some Product Comments" # Comments
   version: "2.0.0" # The application version

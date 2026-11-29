@@ -1,12 +1,12 @@
-# Go / Wails3 Desktop Application Foundation
+# GoWails: Go / Wails3 Desktop Application Foundation
 
 This project is a foundation for desktop applications built with Go, Wails3, Vue 3, and TypeScript. It provides frontend/backend communication, service registration, events, configuration, logging, cross-platform commands, routing, state management, and build workflows as a starting point for other desktop tools.
 
-The included project panel, log viewer, and development guide are working features built on this foundation. The default application name is still `Panel`; it can be changed along with the pages when building another tool.
+The project panel, log viewer, and development guide included in `gowails-base` are working features built on this foundation. The default application display name is `GoWails`; it can be changed along with the pages when building another tool.
 
 The backend registers Wails3 `application.Service` instances. The frontend calls Go methods through generated bindings and receives live data through events.
 
-## Foundation Capabilities
+## ▍Foundation Capabilities
 
 - **Application assembly:** `main.go` stays focused on startup, while `src/app` creates services and registers services and events.
 - **Backend layers:** `src/service/<feature>` contains feature logic; `src/config`, `src/logger`, `src/helper`, and `src/cmd` contain shared capabilities.
@@ -16,7 +16,7 @@ The backend registers Wails3 `application.Service` instances. The frontend calls
 
 To add a feature, create a service under `src/service/<feature>`, register it in `src/app`, and add a page under `frontend/src/pages`. Shared state and components belong in `frontend/src/stores` and `frontend/src/components`. The following sections describe the features currently included with this foundation.
 
-## Included Features
+## ▍Included Features
 
 ### Project Panel
 
@@ -55,7 +55,7 @@ The frontend provides a README reader, which can retrieve the readable document 
 
 The backend can write files and synchronize events to the frontend through `logger.Info`, `logger.Warn`, `logger.Error`, and `logger.Debug`. The frontend receives the `log` event through a global log store, instead of registering events repeatedly in each page.
 
-## Technical Architecture
+## ▍Technical Architecture
 
 | Category | Technology |
 | --- | --- |
@@ -70,7 +70,7 @@ The backend can write files and synchronize events to the frontend through `logg
 | Large lists | vue3-virtual-scroller |
 | Configuration | `.env`, `src/config` |
 
-## Directory Structure
+## ▍Directory Structure
 
 ```text
 .
@@ -109,7 +109,7 @@ The backend can write files and synchronize events to the frontend through `logg
     └── log/                        # Application logs
 ```
 
-## Backend Architecture
+## ▍Backend Architecture
 
 ### `main.go`
 
@@ -192,7 +192,7 @@ func (s *Service) ServiceShutdown() error {
 }
 ```
 
-## Project Panel Configuration
+## ▍Project Panel Configuration
 
 ### Project Directory
 
@@ -259,19 +259,19 @@ Example shared configuration for Windows and Linux:
     "os": "windows",
     "title": "Executable project configuration example",
     "type": "exe",
-    "key": "app_windows.exe",
-    "start": "start /B app_windows.exe",
-    "stop": "taskkill /IM app_windows.exe /F",
-    "install": "app_windows.exe migrate"
+    "key": "app",
+    "start": "start /B app.exe",
+    "stop": "taskkill /IM app.exe /F",
+    "install": "app.exe migrate"
   },
   {
     "os": "linux",
     "title": "Executable project configuration example",
     "type": "exe",
-    "key": "app_linux",
-    "start": "nohup ./app_linux > ./app.log 2>&1 &",
-    "stop": "pkill -f app_linux",
-    "install": "./app_linux migrate"
+    "key": "app",
+    "start": "nohup ./app > ./app.log 2>&1 &",
+    "stop": "pkill -f app",
+    "install": "./app migrate"
   }
 ]
 ```
@@ -283,7 +283,7 @@ Example shared configuration for Windows and Linux:
 | `pm2` | Node.js, frontend services, resident services managed by PM2 | Run `pm2 jlist`, match `name == key` and status is `online` |
 | `exe` | General executables or self-managed resident processes | Windows checks through task list; Unix-like systems check through process list |
 
-Start and stop commands have a 30-second timeout. If the command itself is a resident service, it must background itself and exit, otherwise Panel will wait until timeout.
+Start and stop commands have a 30-second timeout. If the command itself is a resident service, it must background itself and exit, otherwise will wait until timeout.
 
 Recommendations:
 
@@ -292,7 +292,7 @@ Recommendations:
 - The `key` for `pm2` must match the PM2 process name.
 - The `key` for `exe` should be a recognizable process name, not just a display name.
 
-## Logging System
+## ▍Logging System
 
 ### Log Directory
 
@@ -312,10 +312,8 @@ Log features:
 
 - Automatically rotates files daily.
 - When `LOG_COMPRESS_OLD=true`, expired logs are automatically compressed as `.gz`.
-- ANSI color control codes are removed before writing.
 - `logger.Log` is a `*godailylog.Logger` instance, providing full logging methods:
     - Methods such as `Print/Printf/Println`, `Fatal/Fatalf`, `Panic/Panicf` can be used directly.
-    - It uses `flags` `log.LstdFlags | log.Lshortfile` by default (including timestamp and caller source file:line).  
 - `logger.Info`, `logger.Warn`, `logger.Error`, and `logger.Debug` write files and push the `log` event to the frontend.
 
 ### Backend Usage
@@ -335,7 +333,7 @@ logger.Error("Startup failed: %v", err)
 
 The Wails3 framework logger is connected to this project's logger through `logger.NewSlogLogger(slog.LevelInfo)`, allowing framework-level logs to enter the existing logging system as well.
 
-## Environment Variables
+## ▍Environment Variables
 
 Configuration is initialized by `src/config`. Default values are applied first, then `.env` is attempted to be loaded.
 
@@ -343,8 +341,8 @@ If `.env` does not exist, the program still starts with default values.
 
 | Name | Default Value | Description |
 | --- | --- | --- |
-| `APP_ID` | `Panel` | Application ID, used by the fallback user configuration directory |
-| `APP_NAME` | `Panel` | Application name |
+| `APP_ID` | `gowailsbase` | Application ID, used by the fallback user configuration directory |
+| `APP_NAME` | `GoWailsBase` | Application name |
 | `APP_MODE` | `release` | Runtime mode, commonly `debug`, `release` |
 | `APP_BASE_PATH` | `./` | Application base path setting |
 | `PROJECT_BASE_PATH` | `./projects` | Project root directory scanned by the project panel |
@@ -359,7 +357,7 @@ PROJECT_BASE_PATH=C:\projects
 LOG_COMPRESS_OLD=false
 ```
 
-## Frontend Architecture
+## ▍Frontend Architecture
 
 The frontend is located in `frontend`, using Vue 3, TypeScript, Vite, Pinia, Vue Router, and Tailwind CSS 4.
 
@@ -404,7 +402,7 @@ Current routes:
 
 ### Wails3 Bindings
 
-The frontend calls backend services through `frontend/bindings`. Using Panel as an example:
+The frontend calls backend services through `frontend/bindings`. Using the project panel feature as an example:
 
 ```ts
 import {
@@ -430,10 +428,12 @@ Events.On("log", (event) => {
 
 Live logs are stored in `stores/logs.ts`, and pages and components only read store state.
 
-## Commands
+## ▍Commands
 
-## Installation
+### Installation
+
 Install `Wails3 CLI` and tidy Go dependencies:
+
 ```bash
 go install github.com/wailsapp/wails/v3/cmd/wails3@latest
 go mod tidy
@@ -449,21 +449,52 @@ wails3 dev
 
 ### Packaging
 
-Build the production version:
+#### Standard Desktop App
+
+Compile the application into a single `gowails-base` executable (`gowails-base.exe` on Windows).
 
 ```bash
 wails3 build
 ```
 
+#### Server Mode
+
+The server mode packaged application does not create a native GUI window and does not require GUI dependencies such as WebView, GTK, or WebKit. It starts as an HTTP server.
+
+```bash
+wails3 task build:server
+```
+
+The default port is 8080. After packaging, add a `.env` file in the root directory to change it:
+
+```bash
+WAILS_SERVER_HOST=0.0.0.0
+WAILS_SERVER_PORT=8000
+```
+
+#### Installer Packages
+
+In addition to compiling the application, this task packages resources and applies the icon and metadata. It produces platform-specific files:
+
+| Platform | Package output |
+| --- | --- |
+| Windows | `.exe` installer (MSIX can also be configured) |
+| macOS | `.app`, `.dmg` |
+| Linux | `.AppImage`, `.deb`, `.rpm`, `.archlinux` |
+
+```bash
+wails3 task package
+```
+
 ### Update Build Resources
 
-If the main system icon is replaced, or if build resource settings such as `info` or `fileAssociations` in `build/config.yml` are modified, run the following command before packaging to update build assets:
+If the main system icon is replaced or build resource settings in `build/config.yml` are changed, run the following command before packaging to update build assets:
 
 ```bash
 wails3 task common:update:build-assets
 ```
 
-## FAQ
+## ▍FAQ
 
 ### No projects are found after startup
 

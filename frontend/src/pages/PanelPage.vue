@@ -95,7 +95,6 @@ onMounted(() => {
             <div class="grid min-h-16 grid-cols-[3rem_minmax(3rem,1fr)_5rem_5rem_minmax(5rem,1fr)_10rem] items-center px-4 py-3 text-center">
               <div class="flex justify-start">
                 <IconButton
-                  :label="isExpanded(project.Config.key, project.path) ? '收合專案指令' : '展開專案指令'"
                   class="cursor-pointer"
                   @click="toggleProjectCommands(project.Config.key, project.path)"
                 >

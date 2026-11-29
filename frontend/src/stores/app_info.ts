@@ -4,7 +4,7 @@ import { GetAppInfo } from "@bindings/gbase/src/service/app_info/service.js";
 import type { AppInfo } from "@bindings/gbase/src/service/app_info/models.js";
 
 const defaultAppInfo: AppInfo = {
-  name: "GBase",
+  name: "GoWails",
   version: "0.0.0",
   mode: "release",
   project_path: "",
@@ -40,6 +40,7 @@ export const useAppInfoStore = defineStore("appInfo", () => {
     loadingPromise = GetAppInfo()
       .then((result) => {
         info.value = normalizeAppInfo(result);
+        document.title = info.value.name;
         loaded.value = true;
         return info.value;
       })

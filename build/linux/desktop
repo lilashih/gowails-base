@@ -1,13 +1,13 @@
 [Desktop Entry]
 Version=1.0
-Name=GBase Panel
-Comment=Project control panel built with Wails
+Name=GoWails
+Comment=Go／Wails3 桌面應用基礎框架
 # The Exec line includes %u to pass the URL to the application
-Exec=/usr/local/bin/panel %u
+Exec=/usr/local/bin/gowails-base %u
 Terminal=false
 Type=Application
-Icon=panel
+Icon=gowails-base
 Categories=Utility;
-StartupWMClass=panel
+StartupWMClass=gowails-base
 
  

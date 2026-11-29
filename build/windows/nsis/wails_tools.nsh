@@ -5,13 +5,13 @@
 !include "FileFunc.nsh"
 
 !ifndef INFO_PROJECTNAME
-    !define INFO_PROJECTNAME "panel"
+    !define INFO_PROJECTNAME "gowails-base"
 !endif
 !ifndef INFO_COMPANYNAME
-    !define INFO_COMPANYNAME "GBase"
+    !define INFO_COMPANYNAME "gowailsbase"
 !endif
 !ifndef INFO_PRODUCTNAME
-    !define INFO_PRODUCTNAME "GBase Panel"
+    !define INFO_PRODUCTNAME "GoWails"
 !endif
 !ifndef INFO_PRODUCTVERSION
     !define INFO_PRODUCTVERSION "2.0.0"

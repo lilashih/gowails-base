@@ -1,8 +1,8 @@
-# Go／Wails3 桌面應用基礎框架
+# GoWails：Go／Wails3 桌面應用基礎框架
 
 本專案是一套以 Go、Wails3、Vue 3 與 TypeScript 建立的桌面應用基礎框架。它提供前後端通訊、服務註冊、事件、設定、日誌、跨平台指令、路由、狀態管理與建置流程，可作為開發其他桌面工具的起點。
 
-目前內建的專案面板、日誌檢視器與開發指南，是建立在這套框架上的功能實例，應用程式預設名稱為 `Panel`，開發新工具時，可依需求調整設定與頁面，而不必把用途侷限於專案管理。
+`gowails-base` 內建的專案面板、日誌檢視器與開發指南，是建立在這套框架上的功能實例。應用程式預設顯示名稱為 `GoWails`，開發新工具時，可依需求調整設定與頁面，而不必把用途侷限於專案管理。
 
 後端以 Wails3 `application.Service` 註冊服務，前端透過產生的 bindings 呼叫 Go 方法，並透過事件接收即時資料。
 
@@ -31,7 +31,7 @@
 - 執行安裝或重建依賴指令。
 - 操作過程會寫入 `log`，並同步顯示於前端即時日誌面板。
 
-後端會依 `project.json` 中符合目前作業系統的設定建立 runner。Windows、Linux、macOS 等平台差異由後端處理，前端不需要判斷作業系統。
+後端會依 `project.json` 中符合目前作業系統的設定建立 runner，Windows、Linux、macOS 等平台差異由後端處理，前端不需要判斷作業系統。
 
 ### 日誌檢視器
 
@@ -283,7 +283,7 @@ Windows 與 Linux 共用設定範例：
 | `pm2` | `Node.js`、前端服務、由 `PM2` 管理的常駐服務 | 執行 `pm2 jlist`，比對 `name == key` 且狀態為 `online` |
 | `exe` | 一般執行檔或自行管理的常駐 `process` | `Windows` 透過 `task list` 判斷，`Unix-like` 透過 `process list` 判斷 |
 
-啟動與停止指令有 30 秒 timeout。若指令本身是常駐服務，必須自行背景化並結束，否則 `Panel` 會等待到 `timeout`。
+啟動與停止指令有 30 秒 timeout。若指令本身是常駐服務，必須自行背景化並結束，否則會等待到 `timeout`。
 
 建議：
 
@@ -341,8 +341,8 @@ logger.Error("啟動失敗：%v", err)
 
 | 名稱 | 預設值 | 說明 |
 | --- | --- | --- |
-| `APP_ID` | `Panel` | 應用程式 ID，使用者設定目錄 fallback 會用到 |
-| `APP_NAME` | `Panel` | 應用程式名稱 |
+| `APP_ID` | `gowailsbase` | 應用程式 ID，使用者設定目錄 fallback 會用到 |
+| `APP_NAME` | `GoWailsBase` | 應用程式名稱 |
 | `APP_MODE` | `release` | 執行模式，常用 `debug`、`release` |
 | `APP_BASE_PATH` | `./` | 應用程式基準路徑設定 |
 | `PROJECT_BASE_PATH` | `./projects` | 專案面板掃描的專案根目錄 |
@@ -402,7 +402,7 @@ frontend/
 
 ### Wails3 bindings
 
-前端透過 `frontend/bindings` 呼叫後端服務。以 Panel 為例：
+前端透過 `frontend/bindings` 呼叫後端服務。以專案面板功能為例：
 
 ```ts
 import {
@@ -456,13 +456,13 @@ wails3 build
 ```
 
 #### Server Mode 版本
-打包後的檔案不建立任何原生 GUI 視窗，不需要 WebView、GTK、WebKit 等 GUI 相依套件，啟動後是一個純 HTTP Server。
+打包後的檔案不建立任何原生 `GUI` 視窗，不需要 `WebView`、`GTK`、`WebKit` 等 `GUI` 相依套件，啟動後是一個純 `HTTP Server`。
 
 ```bash
 wails3 task build:server
 ```
 
-預設 port 是 8080，打包後可在根目錄加上 `.env` 修改。
+預設 `port` 是 `8080`，打包後可在根目錄加上 `.env` 修改。
 
 ```bash
 WAILS_SERVER_HOST=0.0.0.0

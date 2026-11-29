@@ -8,27 +8,27 @@
         AllowPromptForPassword="false">
     </Settings>
     <Installer
-        Path="panel.exe"
+        Path="gowails-base.exe"
         Arguments=""
-        InstallLocation="C:\Program Files\My Company\My Product">
+        InstallLocation="C:\Program Files\gowailsbase\GoWails">
     </Installer>
     <PackageInformation
-        PackageName="My Product"
-        PackageDisplayName="My Product"
-        PublisherName="CN=My Company"
-        PublisherDisplayName="My Company"
+        PackageName="local.gowailsbase"
+        PackageDisplayName="GoWails"
+        PublisherName="CN=gowailsbase"
+        PublisherDisplayName="gowailsbase"
         Version="0.1.0.0"
-        PackageDescription="A panel application">
+        PackageDescription="Go and Wails3 desktop application foundation">
         <Capabilities>
             <Capability Name="runFullTrust" />
             
         </Capabilities>
         <Applications>
             <Application
-                Id="com.example.golangwailsbase3"
-                Description="A panel application"
-                DisplayName="My Product"
-                ExecutableName="panel.exe"
+                Id="GoWails"
+                Description="Go and Wails3 desktop application foundation"
+                DisplayName="GoWails"
+                ExecutableName="gowails-base.exe"
                 EntryPoint="Windows.FullTrustApplication">
                 
             </Application>
@@ -41,13 +41,13 @@
         </Dependencies>
         <Properties>
             <Framework>false</Framework>
-            <DisplayName>My Product</DisplayName>
-            <PublisherDisplayName>My Company</PublisherDisplayName>
-            <Description>A panel application</Description>
+            <DisplayName>GoWails</DisplayName>
+            <PublisherDisplayName>gowailsbase</PublisherDisplayName>
+            <Description>Go and Wails3 desktop application foundation</Description>
             <Logo>Assets\AppIcon.png</Logo>
         </Properties>
     </PackageInformation>
-    <SaveLocation PackagePath="panel.msix" />
+    <SaveLocation PackagePath="gowails-base.msix" />
     <PackageIntegrity>
         <CertificatePath></CertificatePath>
     </PackageIntegrity>
