@@ -380,7 +380,7 @@ onBeforeUnmount(() => {
           </div>
         </div>
 
-        <div class="min-h-0 flex-1 overflow-hidden bg-app-log-bg font-mono text-xs leading-5 text-app-text-inverse">
+        <div class="min-h-0 flex-1 overflow-hidden bg-app-log-bg font-mono text-xs leading-5 text-app-text-inverse/90">
           <DynamicScroller
             ref="scrollerRef"
             class="h-full"
@@ -395,7 +395,7 @@ onBeforeUnmount(() => {
               :size-dependencies="[item.text, highlight]"
               :data-index="index"
             >
-              <div class="grid min-h-7 grid-cols-[4.5rem_minmax(0,1fr)] border-b border-app-log-divider/5">
+              <div class="grid min-h-7 grid-cols-[4.5rem_minmax(0,1fr)] border-b border-app-log-divider/15">
                 <span class="select-none border-r border-app-log-divider/10 px-3 py-1 text-right text-app-text-muted mono-tabular">
                   {{ index + 1 }}
                 </span>
