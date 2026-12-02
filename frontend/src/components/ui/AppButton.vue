@@ -3,6 +3,7 @@ withDefaults(
   defineProps<{
     variant?: "primary" | "secondary" | "danger" | "ghost";
     size?: "sm" | "md";
+    title?: string;
   }>(),
   {
     variant: "secondary",
@@ -13,6 +14,8 @@ withDefaults(
 
 <template>
   <button
+    :title="title || undefined"
+    :aria-label="title || undefined"
     :class="[
       'inline-flex items-center justify-center gap-2 rounded-md border font-medium cursor-pointer transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-primary/40 disabled:cursor-not-allowed disabled:opacity-50',
       size === 'sm' ? 'h-8 px-2.5 text-xs' : 'h-9 px-3 text-sm',

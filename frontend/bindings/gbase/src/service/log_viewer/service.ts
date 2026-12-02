@@ -25,6 +25,13 @@ export function OpenLogFileLocation(path: string): $CancellablePromise<void> {
     return $Call.ByID(4284810994, path);
 }
 
+/**
+ * PickLogFile 開啟系統原生檔案選擇視窗，讓使用者選取任意位置的純文字或日誌檔案
+ */
+export function PickLogFile(): $CancellablePromise<string> {
+    return $Call.ByID(2480422946);
+}
+
 export function ReadFirstLines(path: string, maxLines: number): $CancellablePromise<$models.ChunkResult | null> {
     return $Call.ByID(1837474566, path, maxLines);
 }

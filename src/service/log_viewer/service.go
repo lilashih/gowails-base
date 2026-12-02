@@ -18,6 +18,12 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
+const (
+	maxReadLineBytes    = 64 * 1024
+	binaryCheckBytes    = 8 * 1024
+	truncatedLineSuffix = " ...[行內容過長已截斷]"
+)
+
 type Service struct {
 	ctx context.Context
 
@@ -109,8 +115,28 @@ func (s *Service) ListLogFiles() ([]LogFileItem, error) {
 	return files, nil
 }
 
+// PickLogFile 開啟系統原生檔案選擇視窗，讓使用者選取任意位置的純文字或日誌檔案
+func (s *Service) PickLogFile() (string, error) {
+	initialDir := s.initialPickerDir()
+
+	picked, err := defaultFilePicker(initialDir)
+	if err != nil {
+		if isDialogCancelledError(err) {
+			return "", nil
+		}
+		return "", err
+	}
+
+	picked = strings.TrimSpace(picked)
+	if picked == "" {
+		return "", nil
+	}
+
+	return filepath.Clean(picked), nil
+}
+
 func (s *Service) SetCurrentFile(path string) (string, error) {
-	path, err := s.resolveFile(path)
+	path, err := s.resolveTextFile(path)
 	if err != nil {
 		return "", err
 	}
@@ -123,7 +149,7 @@ func (s *Service) SetCurrentFile(path string) (string, error) {
 }
 
 func (s *Service) ReadFirstLines(path string, maxLines int) (*ChunkResult, error) {
-	path, err := s.pathOrCurrent(path)
+	path, err := s.textPathOrCurrent(path)
 	if err != nil {
 		return nil, err
 	}
@@ -314,6 +340,15 @@ func (s *Service) emitTail(path string, lines []string) {
 	})
 }
 
+func (s *Service) textPathOrCurrent(path string) (string, error) {
+	if path == "" {
+		s.mu.Lock()
+		path = s.curFile
+		s.mu.Unlock()
+	}
+	return s.resolveTextFile(path)
+}
+
 func (s *Service) pathOrCurrent(path string) (string, error) {
 	if path == "" {
 		s.mu.Lock()
@@ -321,6 +356,17 @@ func (s *Service) pathOrCurrent(path string) (string, error) {
 		s.mu.Unlock()
 	}
 	return s.resolveFile(path)
+}
+
+func (s *Service) resolveTextFile(path string) (string, error) {
+	resolved, err := s.resolveFile(path)
+	if err != nil {
+		return "", err
+	}
+	if err := validateTextFile(resolved); err != nil {
+		return "", err
+	}
+	return resolved, nil
 }
 
 func (s *Service) resolveFile(path string) (string, error) {
@@ -333,34 +379,165 @@ func (s *Service) resolveFile(path string) (string, error) {
 	}
 	path = filepath.Clean(path)
 
-	if _, err := os.Stat(path); err != nil {
+	info, err := os.Stat(path)
+	if err != nil {
 		return "", err
+	}
+	if info.IsDir() {
+		return "", errors.New("所選路徑為資料夾，請選擇文字檔案")
 	}
 
 	return path, nil
 }
 
+func (s *Service) initialPickerDir() string {
+	s.mu.Lock()
+	cur := s.curFile
+	dir := s.dir
+	s.mu.Unlock()
+
+	if cur != "" {
+		parent := filepath.Dir(cur)
+		if info, err := os.Stat(parent); err == nil && info.IsDir() {
+			return parent
+		}
+	}
+	if dir != "" {
+		if info, err := os.Stat(dir); err == nil && info.IsDir() {
+			return dir
+		}
+	}
+	return ""
+}
+
+func defaultFilePicker(initialDir string) (string, error) {
+	app := application.Get()
+	if app == nil || app.Dialog == nil {
+		return "", errors.New("目前環境不支援開啟系統檔案選擇視窗")
+	}
+
+	dialog := app.Dialog.OpenFile().
+		SetTitle("選擇文字或日誌檔案").
+		CanChooseFiles(true).
+		CanChooseDirectories(false).
+		AllowsOtherFileTypes(true).
+		AddFilter("文字與日誌檔 (*.log;*.txt;*.out;*.err;*.json;*.ndjson;*.csv;*.md)", "*.log;*.txt;*.out;*.err;*.json;*.ndjson;*.csv;*.md;*.yml;*.yaml;*.xml;*.ini;*.conf").
+		AddFilter("所有檔案 (*.*)", "*.*")
+
+	if initialDir != "" {
+		dialog.SetDirectory(initialDir)
+	}
+	if app.Window != nil {
+		if win := app.Window.Current(); win != nil {
+			dialog.AttachToWindow(win)
+		} else if windows := app.Window.GetAll(); len(windows) > 0 {
+			dialog.AttachToWindow(windows[0])
+		}
+	}
+
+	return dialog.PromptForSingleSelection()
+}
+
+func isDialogCancelledError(err error) bool {
+	if err == nil {
+		return false
+	}
+	msg := strings.ToLower(err.Error())
+	return strings.Contains(msg, "cancelled by user") || strings.Contains(msg, "canceled by user")
+}
+
+var unsupportedBinaryExtensions = map[string]struct{}{
+	".gz":      {},
+	".zip":     {},
+	".tar":     {},
+	".tgz":     {},
+	".rar":     {},
+	".7z":      {},
+	".exe":     {},
+	".dll":     {},
+	".so":      {},
+	".dylib":   {},
+	".bin":     {},
+	".pdf":     {},
+	".png":     {},
+	".jpg":     {},
+	".jpeg":    {},
+	".gif":     {},
+	".webp":    {},
+	".ico":     {},
+	".mp3":     {},
+	".mp4":     {},
+	".db":      {},
+	".sqlite":  {},
+	".sqlite3": {},
+}
+
+// validateTextFile 透過副檔名與前段位元組檢查，避免誤載入壓縮或二進位檔案
+func validateTextFile(path string) error {
+	ext := strings.ToLower(filepath.Ext(path))
+	if _, blocked := unsupportedBinaryExtensions[ext]; blocked {
+		return errors.New("不支援二進位或壓縮檔案，請選擇純文字檔")
+	}
+
+	f, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+
+	buf := make([]byte, binaryCheckBytes)
+	n, readErr := f.Read(buf)
+	if readErr != nil && readErr != io.EOF {
+		return readErr
+	}
+	if n > 0 && bytes.IndexByte(buf[:n], 0) >= 0 {
+		return errors.New("所選檔案疑似為二進位檔案，僅支援檢視純文字檔")
+	}
+
+	return nil
+}
+
 func readLinesFrom(f *os.File, start int64, maxLines int) (lines []string, next int64, eof bool, err error) {
+	lines = []string{}
 	if maxLines <= 0 {
-		return []string{}, start, false, nil
+		return lines, start, false, nil
 	}
 
 	if _, err = f.Seek(start, io.SeekStart); err != nil {
 		return nil, start, false, err
 	}
 
-	reader := bufio.NewReaderSize(f, 256*1024)
+	reader := bufio.NewReaderSize(f, maxReadLineBytes)
 	offset := start
 
 	for len(lines) < maxLines {
-		line, readErr := reader.ReadBytes('\n')
-		if len(line) > 0 {
-			offset += int64(len(line))
-			if line[len(line)-1] == '\n' {
-				lines = append(lines, string(line[:len(line)-1]))
-			} else {
-				lines = append(lines, string(line))
+		part, readErr := reader.ReadSlice('\n')
+		if len(part) > 0 {
+			offset += int64(len(part))
+		}
+
+		if readErr == bufio.ErrBufferFull {
+			line := strings.TrimRight(string(part), "\r\n") + truncatedLineSuffix
+			lines = append(lines, line)
+
+			// 單行超過上限時跳過剩餘片段直到換行，保持 byte offset 正確以利接續分頁讀取
+			for readErr == bufio.ErrBufferFull {
+				var extra []byte
+				extra, readErr = reader.ReadSlice('\n')
+				offset += int64(len(extra))
 			}
+			if readErr != nil {
+				if readErr == io.EOF {
+					eof = true
+					break
+				}
+				return lines, offset, false, readErr
+			}
+			continue
+		}
+
+		if len(part) > 0 {
+			lines = append(lines, strings.TrimRight(string(part), "\r\n"))
 		}
 
 		if readErr != nil {

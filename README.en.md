@@ -35,17 +35,18 @@ The backend creates a runner based on the configuration in `project.json` that m
 
 ### Log Viewer
 
-The log viewer reads `.log` and `.txt` files under `storage/log`, and provides chunked loading and lookup capabilities for large files.
+By default, the log viewer reads `.log` and `.txt` files under `storage/log`, and also supports opening plain text files from any local directory with chunked loading and search capabilities for large files.
 
 Currently supported:
 
-- List log files.
-- Set the current file.
-- Read the beginning and subsequent content of files in chunks.
+- List and switch between log files in `storage/log` from the dropdown menu.
+- Click Select File to open the system's native file picker. Supports opening plain-text files from any location, including .log, .txt, .out, .err, .json, .ndjson, .csv, .md, configuration files, and text files without extensions. The file contents are loaded automatically after selection.
+- Keep external files opened during the current session in a separate dropdown group for quick switching.
+- Read the beginning and subsequent content of files in chunks (overlong single lines are safely truncated without breaking subsequent pagination).
 - Count the total number of lines.
 - Search, filter, and highlight text.
-- Tail follow, to track newly added content in the current log file in real time.
-- Open the folder containing the log file.
+- `tail follow` to track newly added content in the current file in real time.
+- Click the file path header to open the folder containing the file.
 
 ### Development Guide
 
@@ -162,6 +163,7 @@ Currently registered events:
 | --- | --- |
 | `cmd/explore` | Open folders cross-platform |
 | `cmd/shell` | Run shell commands cross-platform, timeout handling, environment variable enhancement |
+| `cmd/shortcut` | Cross-platform shortcut resolution (supports `symlink`, `junction`, and Windows `.lnk`) |
 | `config` | Load `.env` and default configuration |
 | `helper` | Helpers for paths, files, time, structure conversion, and more |
 | `logger` | Daily logs, compression, frontend events, Wails3 slog adapter |
@@ -208,7 +210,7 @@ Path rules:
 - Relative paths can be used, relative to the runtime base path.
 - When `APP_MODE=release`, the runtime base path prioritizes the directory where the executable is located.
 - Non-release modes use the current working directory, which is convenient for `wails3 dev` and IDE development.
-- Regular folders and symlinks are supported.
+- Regular folders, symlinks, and Windows `.lnk` shortcuts are supported.
 
 ### `project.json`
 
@@ -260,7 +262,7 @@ Example shared configuration for Windows and Linux:
     "title": "Executable project configuration example",
     "type": "exe",
     "key": "app",
-    "start": "start /B app.exe",
+    "start": "start /B app.exe >nul 2>&1",
     "stop": "taskkill /IM app.exe /F",
     "install": "app.exe migrate"
   },
@@ -287,7 +289,7 @@ Start and stop commands have a 30-second timeout. If the command itself is a res
 
 Recommendations:
 
-- Windows resident startup can use `start /B ...`.
+- Windows resident startup can use `start /B ... >nul 2>&1` (or redirect output to a `.log` file to prevent child process `EPIPE` crashes when the shell exits and closes its pipes).
 - Linux resident startup can use `nohup ... > app.log 2>&1 &`.
 - The `key` for `pm2` must match the PM2 process name.
 - The `key` for `exe` should be a recognizable process name, not just a display name.
@@ -347,14 +349,13 @@ If `.env` does not exist, the program still starts with default values.
 | `APP_BASE_PATH` | `./` | Application base path setting |
 | `PROJECT_BASE_PATH` | `./projects` | Project root directory scanned by the project panel |
 | `PROJECT_JSON` | `project.json` | Project configuration filename |
-| `LOG_COMPRESS_OLD` | `true` | Whether to compress expired logs |
+| `LOG_COMPRESS_OLD` | `false` | Whether to compress expired logs |
 
 Common local development `.env`:
 
 ```env
 APP_MODE=debug
 PROJECT_BASE_PATH=C:\projects
-LOG_COMPRESS_OLD=false
 ```
 
 ## ▍Frontend Architecture
@@ -522,7 +523,7 @@ The `start` and `stop` commands should exit after completing the startup or shut
 Windows example:
 
 ```cmd
-start /B app.exe
+start /B app.exe >nul 2>&1
 ```
 
 Linux example:

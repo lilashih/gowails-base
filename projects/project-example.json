@@ -4,7 +4,7 @@
     "title": "執行檔專案設定範例",
     "type": "exe",
     "key": "app",
-    "start": "start /B app.exe",
+    "start": "start /B app.exe >nul 2>&1",
     "stop": "taskkill /IM app.exe /F",
     "install": "app.exe migrate"
   },

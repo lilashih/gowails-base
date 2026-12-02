@@ -30,7 +30,7 @@ func RunGetOutput(commandLine string, cmdDir string) (string, error) {
 		return "", err
 	}
 
-	return strings.TrimSpace(out.String()), nil
+	return strings.TrimSpace(DecodeCommandOutput(out.Bytes())), nil
 }
 
 // 背景執行執行專案指令，將命令提示自元的訊息存到log
@@ -122,7 +122,7 @@ func streamLogger(pipe io.ReadCloser, wg *sync.WaitGroup) {
 	scanner := bufio.NewScanner(pipe)
 	scanner.Buffer(make([]byte, 0, 64*1024), maxLogLineSize)
 	for scanner.Scan() {
-		logger.Log.Println(scanner.Text())
+		logger.Log.Println(DecodeCommandOutput(scanner.Bytes()))
 	}
 
 	if err := scanner.Err(); err != nil && !isClosedPipeError(err) {

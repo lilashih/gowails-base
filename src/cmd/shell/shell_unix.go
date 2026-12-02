@@ -34,3 +34,8 @@ func buildConsoleCommand(commandLine string, dir string) *exec.Cmd {
 
 	return cmd
 }
+
+// DecodeCommandOutput 在非 Windows 平台下直接將位元組轉為字串
+func DecodeCommandOutput(b []byte) string {
+	return string(b)
+}

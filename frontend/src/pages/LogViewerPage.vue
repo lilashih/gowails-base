@@ -3,12 +3,13 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { useLoadingStore } from "@/stores/loading";
 import { Events } from "@wailsio/runtime";
 import { DynamicScroller, DynamicScrollerItem } from "vue3-virtual-scroller";
-import { ChevronsDown, FileText, Filter, Highlighter, RefreshCw, Search, ToggleLeft, ToggleRight } from "lucide-vue-next";
+import { ChevronsDown, FileText, Filter, FolderOpen, Highlighter, RefreshCw, Search, ToggleLeft, ToggleRight } from "lucide-vue-next";
 import {
   CountLines,
   ListLogFiles,
   LoadNext,
   OpenLogFileLocation,
+  PickLogFile,
   ReadFirstLines,
   SetCurrentFile,
   StartTail,
@@ -38,6 +39,7 @@ const PAGE_LINES = 800;
 const MAX_LOG_ROWS = 10000;
 
 const files = ref<LogFileItem[]>([]);
+const externalFiles = ref<LogFileItem[]>([]);
 const currentPath = ref("");
 const rows = ref<LogRow[]>([]);
 const nextStart = ref(0);
@@ -48,11 +50,15 @@ const filter = ref("");
 const highlight = ref("");
 const followTail = ref(false);
 const loading = ref(false);
+const picking = ref(false);
 const error = ref("");
 const scrollerRef = ref<InstanceType<typeof DynamicScroller> | null>(null);
+const selectRef = ref<HTMLSelectElement | null>(null);
 const loadingStore = useLoadingStore();
 let offTail: (() => void) | null = null;
 let rowId = 0;
+
+const isWindows = typeof navigator !== "undefined" && navigator.userAgent.toLowerCase().includes("windows");
 
 const filteredRows = computed(() => {
   const searchKeyword = search.value.trim().toLowerCase();
@@ -69,6 +75,15 @@ const filteredRows = computed(() => {
 
 function toErrorMessage(err: unknown) {
   return err instanceof Error ? err.message : String(err);
+}
+
+function isSameFilePath(a: string, b: string) {
+  const left = a.trim();
+  const right = b.trim();
+  if (!left || !right) {
+    return false;
+  }
+  return isWindows ? left.toLowerCase() === right.toLowerCase() : left === right;
 }
 
 function isLogFileItem(value: unknown): value is LogFileItem {
@@ -133,13 +148,53 @@ watch(followTail, (enabled) => {
   }
 });
 
+watch(
+  [currentPath, () => files.value.length, () => externalFiles.value.length],
+  () => {
+    nextTick(() => {
+      if (selectRef.value) {
+        selectRef.value.value = currentPath.value;
+      }
+    });
+  },
+);
+
+function extractFileName(filePath: string) {
+  const normalized = filePath.replace(/\\/g, "/");
+  const parts = normalized.split("/");
+  return parts[parts.length - 1] || filePath;
+}
+
+function ensureExternalFileEntry(resolvedPath: string) {
+  const existsInLogDir = files.value.some((file) => isSameFilePath(file.path, resolvedPath));
+  if (existsInLogDir) {
+    return;
+  }
+
+  const existsInExternal = externalFiles.value.some((file) => isSameFilePath(file.path, resolvedPath));
+  if (!existsInExternal) {
+    externalFiles.value.unshift({
+      name: extractFileName(resolvedPath),
+      path: resolvedPath,
+    });
+  }
+}
+
 async function loadFiles() {
   loading.value = true;
   error.value = "";
   try {
     await loadingStore.withLoading("讀取中", async () => {
       files.value = normalizeLogFiles(await ListLogFiles());
-      if (!currentPath.value && files.value.length > 0) {
+      externalFiles.value = externalFiles.value.filter(
+        (ext) => !files.value.some((file) => isSameFilePath(file.path, ext.path)),
+      );
+      if (currentPath.value) {
+        const matched = files.value.find((file) => isSameFilePath(file.path, currentPath.value));
+        if (matched) {
+          currentPath.value = matched.path;
+        }
+      } else if (files.value.length > 0) {
         await selectFile(files.value[files.value.length - 1].path);
       }
     });
@@ -150,27 +205,81 @@ async function loadFiles() {
   }
 }
 
-async function selectFile(path: string) {
+async function selectFile(path: string): Promise<boolean> {
+  const targetPath = path.trim();
+  if (!targetPath) {
+    return false;
+  }
+
+  const previousPath = currentPath.value;
   loading.value = true;
   error.value = "";
   try {
+    const resolvedPath = await SetCurrentFile(targetPath);
+    const result = await ReadFirstLines(resolvedPath, PAGE_LINES);
+    const lineCount = await CountLines(resolvedPath);
+
     if (followTail.value) {
       await StopTail();
       followTail.value = false;
     }
-    currentPath.value = await SetCurrentFile(path);
-    const result = await ReadFirstLines(currentPath.value, PAGE_LINES);
+
+    const matched = files.value.find((file) => isSameFilePath(file.path, resolvedPath));
+    currentPath.value = matched ? matched.path : resolvedPath;
+    ensureExternalFileEntry(currentPath.value);
     rows.value = [];
     rowId = 0;
     appendLines(normalizeLines(result?.lines));
     nextStart.value = result?.nextStart || 0;
     eof.value = Boolean(result?.eof);
-    totalLines.value = await CountLines(currentPath.value);
+    totalLines.value = lineCount;
     scrollToBottom();
+    return true;
+  } catch (err) {
+    if (previousPath && !isSameFilePath(previousPath, targetPath)) {
+      SetCurrentFile(previousPath).catch(() => {});
+    }
+    currentPath.value = previousPath;
+    error.value = toErrorMessage(err);
+    return false;
+  } finally {
+    loading.value = false;
+  }
+}
+
+async function onSelectChange(event: Event) {
+  const select = event.target as HTMLSelectElement | null;
+  const nextPath = select?.value || "";
+  if (!nextPath) {
+    if (select) {
+      select.value = currentPath.value;
+    }
+    return;
+  }
+
+  const ok = await selectFile(nextPath);
+  if (!ok && select) {
+    select.value = currentPath.value;
+  }
+}
+
+async function pickExternalFile() {
+  if (loading.value || picking.value) {
+    return;
+  }
+
+  picking.value = true;
+  error.value = "";
+  try {
+    const pickedPath = await PickLogFile();
+    if (!pickedPath) {
+      return;
+    }
+    await selectFile(pickedPath);
   } catch (err) {
     error.value = toErrorMessage(err);
   } finally {
-    loading.value = false;
+    picking.value = false;
   }
 }
 
@@ -220,7 +329,7 @@ async function toggleTail() {
 }
 
 function onTail(event: { data: unknown }) {
-  if (!followTail.value || !isTailEvent(event.data) || event.data.path !== currentPath.value) {
+  if (!followTail.value || !isTailEvent(event.data) || !isSameFilePath(event.data.path, currentPath.value)) {
     return;
   }
 
@@ -303,18 +412,35 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
-      <div class="grid grid-cols-[15rem_repeat(3,minmax(8rem,1fr))_auto] gap-3 text-sm">
-        <label class="relative">
-          <FileText class="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-app-text-subtle" />
-          <select
-            v-model="currentPath"
-            class="h-9 w-full rounded-md border border-app-border bg-app-surface pl-9 pr-8 text-sm text-app-text focus:border-app-primary focus:outline-none focus:ring-2 focus:ring-app-primary/20"
-            @change="selectFile(currentPath)"
-          >
-            <option value="">選擇 log 檔案</option>
-            <option v-for="file in files" :key="file.path" :value="file.path">{{ file.name }}</option>
-          </select>
-        </label>
+      <div class="grid grid-cols-[minmax(14rem,20rem)_repeat(3,minmax(6rem,1fr))_auto] gap-3 text-sm">
+        <div class="flex min-w-0 items-center gap-2">
+          <label class="relative min-w-0 flex-1">
+            <FileText class="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-app-text-subtle" />
+            <select
+              ref="selectRef"
+              :value="currentPath"
+              :disabled="loading || picking"
+              class="h-9 w-full rounded-md border border-app-border bg-app-surface pl-9 pr-8 text-sm text-app-text focus:border-app-primary focus:outline-none focus:ring-2 focus:ring-app-primary/20 disabled:cursor-not-allowed disabled:opacity-50"
+              @change="onSelectChange"
+            >
+              <option value="">選擇 log 檔案</option>
+              <optgroup v-if="externalFiles.length > 0" label="已開啟的外部檔案">
+                <option v-for="file in externalFiles" :key="file.path" :value="file.path" :title="file.path">
+                  {{ file.name }}
+                </option>
+              </optgroup>
+              <optgroup v-if="externalFiles.length > 0 && files.length > 0" label="日誌目錄">
+                <option v-for="file in files" :key="file.path" :value="file.path">{{ file.name }}</option>
+              </optgroup>
+              <template v-else>
+                <option v-for="file in files" :key="file.path" :value="file.path">{{ file.name }}</option>
+              </template>
+            </select>
+          </label>
+          <AppButton type="button" class="shrink-0" :disabled="loading || picking" title="選擇檔案" @click="pickExternalFile">
+            <FolderOpen class="h-4 w-4" />
+          </AppButton>
+        </div>
 
         <label class="relative">
           <Search class="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-app-text-subtle" />
@@ -360,7 +486,7 @@ onBeforeUnmount(() => {
       <EmptyState
         v-if="!currentPath && files.length === 0 && !loading"
         title="目前沒有 log 檔"
-        message="後端 logger 寫入 storage/log 後，這裡會顯示可選擇的檔案。"
+        message="後端 logger 寫入 storage/log 後，這裡會顯示可選擇的檔案；也可以點擊上方「選擇檔案」開啟其他路徑的文字檔。"
       />
 
       <div v-else class="flex h-full min-h-0 flex-col overflow-hidden rounded-md border border-app-border bg-app-surface">

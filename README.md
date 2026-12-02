@@ -35,17 +35,18 @@
 
 ### 日誌檢視器
 
-日誌檢視器會讀取 `storage/log` 底下的 `.log` 與 `.txt` 檔案，提供大型檔案分批載入與查找能力。
+日誌檢視器預設讀取 `storage/log` 底下的 `.log` 與 `.txt` 檔案，也支援開啟本機其他目錄的純文字檔案，提供大型檔案分批載入與查找能力。
 
 目前支援：
 
-- 列出日誌檔案。
-- 設定目前檔案。
-- 分批讀取檔案開頭與後續內容。
+- 列出並從下拉選單切換 `storage/log` 內的日誌檔案。
+- 透過「選擇檔案」開啟系統原生檔案選擇對話框，支援選取任意路徑的純文字檔案，包括 .log、.txt、.out、.err、.json、.ndjson、.csv、.md、設定檔及無副檔名的文字檔案，並於選取後載入檔案內容。
+- 將本次工作階段開啟過的外部檔案保留於下拉選單分組中，方便來回切換。
+- 分批讀取檔案開頭與後續內容（單行超過上限會安全截斷而不影響後續分頁）。
 - 計算總行數。
 - 搜尋、篩選、標記文字。
-- `tail follow`，即時追蹤目前 `log` 檔新增內容。
-- 開啟 `log` 檔所在資料夾。
+- `tail follow`，即時追蹤目前檔案新增內容。
+- 點擊上方檔案路徑開啟檔案所在資料夾。
 
 ### 開發指南
 
@@ -162,6 +163,7 @@ var assets embed.FS
 | --- | --- |
 | `cmd/explore` | 跨平台開啟資料夾 |
 | `cmd/shell` | 跨平台執行 shell 指令、timeout、環境變數補強 |
+| `cmd/shortcut` | 跨平台捷徑解析（支援 `symlink`、`junction` 與 Windows `.lnk`） |
 | `config` | 載入 `.env` 與預設設定 |
 | `helper` | 路徑、檔案、時間、結構轉換等 helper |
 | `logger` | 每日日誌、壓縮、前端事件、Wails3 slog adapter |
@@ -208,7 +210,7 @@ PROJECT_BASE_PATH=./projects
 - 可使用相對路徑，相對於 `runtime base path`。
 - `APP_MODE=release` 時，`runtime base path` 優先使用執行檔所在目錄。
 - 非 `release` 模式會使用目前工作目錄，方便 `wails3 dev` 與 `IDE` 開發。
-- 支援一般資料夾與 `symlink`。
+- 支援一般資料夾、`symlink` 與 Windows `.lnk` 捷徑。
 
 ### `project.json`
 
@@ -260,7 +262,7 @@ Windows 與 Linux 共用設定範例：
     "title": "執行檔專案設定範例",
     "type": "exe",
     "key": "app",
-    "start": "start /B app.exe",
+    "start": "start /B app.exe >nul 2>&1",
     "stop": "taskkill /IM app.exe /F",
     "install": "app.exe migrate"
   },
@@ -287,7 +289,7 @@ Windows 與 Linux 共用設定範例：
 
 建議：
 
-- `Windows` 常駐啟動可使用 `start /B ...`。
+- `Windows` 常駐啟動可使用 `start /B ... >nul 2>&1`（或將輸出重導向至 `.log` 檔案，避免命令列結束關閉管線後造成子程序 `EPIPE` 中斷）。
 - `Linux` 常駐啟動可使用 `nohup ... > app.log 2>&1 &`。
 - `pm2` 的 `key` 必須與 `PM2 process name` 一致。
 - `exe` 的 `key` 應填可辨識的 `process` 名稱，不要只填顯示名稱。
@@ -347,14 +349,13 @@ logger.Error("啟動失敗：%v", err)
 | `APP_BASE_PATH` | `./` | 應用程式基準路徑設定 |
 | `PROJECT_BASE_PATH` | `./projects` | 專案面板掃描的專案根目錄 |
 | `PROJECT_JSON` | `project.json` | 專案設定檔名稱 |
-| `LOG_COMPRESS_OLD` | `true` | 是否壓縮過期日誌 |
+| `LOG_COMPRESS_OLD` | `false` | 是否壓縮過期日誌 |
 
 本機開發常見 `.env`：
 
 ```env
 APP_MODE=debug
 PROJECT_BASE_PATH=C:\projects
-LOG_COMPRESS_OLD=false
 ```
 
 ## ▍前端架構
@@ -518,7 +519,7 @@ wails3 task common:update:build-assets
 Windows 範例：
 
 ```cmd
-start /B app.exe
+start /B app.exe >nul 2>&1
 ```
 
 Linux 範例：

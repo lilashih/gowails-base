@@ -3,6 +3,8 @@ package project
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
+	"gbase/src/cmd/shortcut"
 	"gbase/src/config"
 	"gbase/src/helper"
 	"gbase/src/logger"
@@ -18,7 +20,7 @@ import (
 // projects 支援以下三種路徑格式：
 //   - 絕對路徑
 //   - 相對路徑：若與目前專案同層可直接使用；若需多層 ../../ 導覽，建議改用絕對路徑以提高穩定性
-//   - 捷徑：支援 Windows、Linux 捷徑
+//   - 捷徑：支援 Windows (.lnk、symlink、junction)、Linux (symlink) 捷徑
 func NewProjects() ([]*Project, error) {
 	var list []*Project
 
@@ -28,52 +30,75 @@ func NewProjects() ([]*Project, error) {
 	}
 
 	for _, entry := range entries {
-		symlink, err := os.Readlink(filepath.Join(path, entry.Name())) // 檢查是否為捷徑
-
-		if entry.IsDir() || err == nil {
-			dir := entry.Name()
-			if err == nil {
-				logger.Log.Printf("讀取 %s 捷徑 %s ", dir, symlink)
-				dir = symlink
-			}
-
-			cfgPath := filepath.Join(path, dir, config.Project.Json)
-			data, err := os.ReadFile(cfgPath)
-			if err != nil {
-				logger.Warn("讀取 %s 失敗: %v", entry.Name(), err)
-				continue
-			}
-
-			var configs []ProjectConfig
-			if err := json.Unmarshal(data, &configs); err != nil {
-				logger.Warn("解析 %s 失敗: project.json 必須為陣列格式: %v", entry.Name(), err)
-				continue
-			}
-
-			cfg, ok := findConfigForCurrentOS(configs)
-			if !ok {
-				logger.Warn("專案 %s 找不到 %s 對應的設定，已跳過", entry.Name(), runtime.GOOS)
-				continue
-			}
-
-			if cfg.Title == "" || cfg.Key == "" || cfg.Type == "" || cfg.Start == "" || cfg.Stop == "" {
-				logger.Warn("設定檔 %s 缺少必要欄位，已跳過", entry.Name())
-				continue
-			}
-
-			p := buildProject(cfg, filepath.Join(path, dir))
-			if p == nil {
-				logger.Warn("不支援的專案類型: %s", cfg.Type)
-				continue
-			}
-
-			p.CheckRunning()
-
-			list = append(list, p)
+		projectPath, ok := resolveEntryProjectPath(path, entry)
+		if !ok {
+			continue
 		}
+
+		cfgPath := filepath.Join(projectPath, config.Project.Json)
+		data, err := os.ReadFile(cfgPath)
+		if err != nil {
+			if logger.Log != nil {
+				logger.Log.Warn(fmt.Sprintf("讀取 %s 失敗: %v", entry.Name(), err))
+			}
+			continue
+		}
+
+		var configs []ProjectConfig
+		if err := json.Unmarshal(data, &configs); err != nil {
+			logger.Warn("解析 %s 失敗: project.json 必須為陣列格式: %v", entry.Name(), err)
+			continue
+		}
+
+		cfg, ok := findConfigForCurrentOS(configs)
+		if !ok {
+			logger.Warn("專案 %s 找不到 %s 對應的設定，已跳過", entry.Name(), runtime.GOOS)
+			continue
+		}
+
+		if cfg.Title == "" || cfg.Key == "" || cfg.Type == "" || cfg.Start == "" || cfg.Stop == "" {
+			logger.Warn("設定檔 %s 缺少必要欄位，已跳過", entry.Name())
+			continue
+		}
+
+		p := buildProject(cfg, projectPath)
+		if p == nil {
+			logger.Warn("不支援的專案類型: %s", cfg.Type)
+			continue
+		}
+
+		p.CheckRunning()
+
+		list = append(list, p)
 	}
 
 	return list, nil
+}
+
+// resolveEntryProjectPath 解析目錄項目的實體專案資料夾路徑（支援一般資料夾、symlink/junction 與 Windows .lnk 捷徑）
+func resolveEntryProjectPath(baseDir string, entry fs.DirEntry) (string, bool) {
+	entryPath := filepath.Join(baseDir, entry.Name())
+
+	target, isShortcut, err := shortcut.Resolve(entryPath)
+	if isShortcut {
+		if err != nil {
+			logger.Warn("讀取 %s 捷徑失敗: %v", entry.Name(), err)
+			return "", false
+		}
+		if logger.Log != nil {
+			logger.Log.Printf("讀取 %s 捷徑 %s", entry.Name(), target)
+		}
+		if info, statErr := os.Stat(target); statErr == nil && !info.IsDir() {
+			return "", false
+		}
+		return target, true
+	}
+
+	if entry.IsDir() {
+		return entryPath, true
+	}
+
+	return "", false
 }
 
 func findConfigForCurrentOS(configs []ProjectConfig) (ProjectConfig, bool) {
