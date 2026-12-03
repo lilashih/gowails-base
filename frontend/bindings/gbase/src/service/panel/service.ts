@@ -9,6 +9,10 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 // @ts-ignore: Unused imports
 import * as project$0 from "./project/models.js";
 
+export function CheckProjectStatus(key: string): $CancellablePromise<boolean> {
+    return $Call.ByID(3957275871, key);
+}
+
 export function InstallProject(key: string): $CancellablePromise<void> {
     return $Call.ByID(8483368, key);
 }

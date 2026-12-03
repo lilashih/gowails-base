@@ -485,7 +485,7 @@ wails3 task package
 
 ### 更新建置資源
 
-若有更換主系統 icon，或修改 `build/config.yml` 內的建置資源設定，打包前需執行以下指令更新 build assets：
+若有更換主系統 `icon`，或修改 `build/config.yml` 內的建置資源設定，打包前需執行以下指令更新 build assets：
 
 ```bash
 wails3 task common:update:build-assets

@@ -27,8 +27,11 @@ type Runner struct {
 
 type process struct {
 	Name   string `json:"name"`
+	PID    int    `json:"pid"`
 	PM2Env struct {
-		Status string `json:"status"`
+		Status      string `json:"status"`
+		RestartTime int    `json:"restart_time"`
+		ExitCode    int    `json:"exit_code"`
 	} `json:"pm2_env"`
 }
 
@@ -39,45 +42,74 @@ func New(config runner.Config, path string) *Runner {
 }
 
 func (r *Runner) CheckRunning() bool {
-	online, err := isServiceOnline(r.Config.Key, r.Path)
-	if err != nil {
-		logger.Warn("檢查 pm2 服務 %s 是否啟用失敗：%v", r.Config.Title, err)
-	}
-
+	online, _ := r.InspectStatus()
 	return online
 }
 
+// InspectStatus 檢查 PM2 服務是否為 online，並回傳詳細狀態描述供 log 紀錄。
+func (r *Runner) InspectStatus() (bool, string) {
+	online, detail, err := inspectServiceStatus(r.Config.Key, r.Path)
+	if err != nil {
+		logger.Warn("檢查 pm2 服務 %s 是否啟用失敗：%v", r.Config.Title, err)
+		return false, fmt.Sprintf("pm2 狀態查詢失敗 (%v)", err)
+	}
+
+	return online, detail
+}
+
 func isServiceOnline(service string, cmdDir string) (bool, error) {
+	online, _, err := inspectServiceStatus(service, cmdDir)
+	return online, err
+}
+
+func inspectServiceStatus(service string, cmdDir string) (bool, string, error) {
 	const commandLine = "pm2 jlist"
 
 	data, err := shell.RunGetOutput(commandLine, cmdDir)
 	if err != nil {
-		return false, fmt.Errorf("%s: %v", commandLine, err)
+		return false, "", fmt.Errorf("%s: %v", commandLine, err)
 	}
 
-	online, err := parseServiceStatus(data, service)
+	online, detail, err := parseServiceStatusDetail(data, service)
 	if err != nil {
-		return false, fmt.Errorf("%s: %v", commandLine, err)
+		return false, "", fmt.Errorf("%s: %v", commandLine, err)
 	}
 
-	return online, nil
+	return online, detail, nil
 }
 
 func parseServiceStatus(data string, service string) (bool, error) {
+	online, _, err := parseServiceStatusDetail(data, service)
+	return online, err
+}
+
+func parseServiceStatusDetail(data string, service string) (bool, string, error) {
 	data = cleanJSONOutput(data)
 
 	var processes []process
 	if err := json.Unmarshal([]byte(data), &processes); err != nil {
-		return false, fmt.Errorf("解析 JSON 失敗: %w", err)
+		return false, "", fmt.Errorf("解析 JSON 失敗: %w", err)
 	}
 
 	for _, proc := range processes {
 		if proc.Name == service {
-			return proc.PM2Env.Status == "online", nil
+			status := strings.TrimSpace(proc.PM2Env.Status)
+			if status == "" {
+				status = "unknown"
+			}
+			detail := fmt.Sprintf(
+				"pm2 name=%s, status=%s, pid=%d, restarts=%d, exit_code=%d",
+				proc.Name,
+				status,
+				proc.PID,
+				proc.PM2Env.RestartTime,
+				proc.PM2Env.ExitCode,
+			)
+			return status == "online", detail, nil
 		}
 	}
 
-	return false, nil
+	return false, fmt.Sprintf("pm2 清單中找不到服務 name=%s", service), nil
 }
 
 // pm2 jlist 的輸出有時會夾帶額外文字或日誌，把其中的 JSON 陣列（[...]）擷取出來

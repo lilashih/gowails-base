@@ -12,6 +12,8 @@ type Project struct {
 
 	CheckRunning func() `json:"-"` // 更新 Running 狀態的流程
 
+	InspectStatus func() (bool, string) `json:"-"` // 更新 Running 狀態並回傳最新狀態與詳細診斷資訊
+
 	Install func() error `json:"-"` // 執行專案安裝或重建依賴的流程
 
 	Start func() error `json:"-"` // 執行專案啟動流程

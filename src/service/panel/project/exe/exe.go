@@ -16,6 +16,7 @@
 package exe
 
 import (
+	"fmt"
 	"gbase/src/service/panel/project/runner"
 	"strings"
 )
@@ -31,7 +32,24 @@ func New(config runner.Config, path string) *Runner {
 }
 
 func (r *Runner) CheckRunning() bool {
-	return isRunning(r.Config.Key)
+	running, _ := r.InspectStatus()
+	return running
+}
+
+// InspectStatus 檢查目標執行檔是否在作業系統程序清單中，並回傳詳細診斷資訊供 log 紀錄。
+func (r *Runner) InspectStatus() (bool, string) {
+	candidates := buildCandidates(r.Config.Key)
+	candidateText := strings.Join(candidates, ", ")
+	if candidateText == "" {
+		candidateText = "(無有效名稱)"
+	}
+
+	running := isRunning(r.Config.Key)
+	if running {
+		return true, fmt.Sprintf("exe 程序執行中 (key=%s, 候選程序=%s)", r.Config.Key, candidateText)
+	}
+
+	return false, fmt.Sprintf("未偵測到執行中的 exe 程序 (key=%s, 候選程序=%s)", r.Config.Key, candidateText)
 }
 
 func uniqueStrings(values []string) []string {

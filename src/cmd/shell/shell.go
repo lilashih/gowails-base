@@ -122,7 +122,10 @@ func streamLogger(pipe io.ReadCloser, wg *sync.WaitGroup) {
 	scanner := bufio.NewScanner(pipe)
 	scanner.Buffer(make([]byte, 0, 64*1024), maxLogLineSize)
 	for scanner.Scan() {
-		logger.Log.Println(DecodeCommandOutput(scanner.Bytes()))
+		line := DecodeCommandOutput(scanner.Bytes())
+		if logger.Log != nil {
+			logger.Log.Println(line)
+		}
 	}
 
 	if err := scanner.Err(); err != nil && !isClosedPipeError(err) {

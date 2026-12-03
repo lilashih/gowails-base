@@ -3,6 +3,7 @@ import { defineStore } from "pinia";
 import { useLoadingStore } from "@/stores/loading";
 import { useLogsStore } from "@/stores/logs";
 import {
+  CheckProjectStatus,
   InstallProject,
   ListProjects,
   OpenProject,
@@ -78,6 +79,19 @@ export const useProjectsStore = defineStore("projects", () => {
     loaded.value = true;
   }
 
+  function updateProjectRunning(key: string, running: boolean) {
+    const target = projects.value.find((project) => project.Config.key === key);
+    if (target) {
+      target.running = running;
+    }
+  }
+
+  async function refreshProjectStatus(key: string) {
+    const running = await CheckProjectStatus(key);
+    updateProjectRunning(key, running);
+    return running;
+  }
+
   async function loadProjects() {
     const loading = useLoadingStore();
     error.value = "";
@@ -97,7 +111,6 @@ export const useProjectsStore = defineStore("projects", () => {
     try {
       await loading.withLoading(`${label}中`, async () => {
         await task();
-        await refreshProjects();
       });
     } catch (err) {
       const message = toErrorMessage(err);
@@ -117,11 +130,46 @@ export const useProjectsStore = defineStore("projects", () => {
   }
 
   function startProject(key: string) {
-    return runProjectAction(key, "啟動", () => StartProject(key));
+    return runProjectAction(key, "啟動", async () => {
+      let startError: unknown = null;
+      try {
+        const running = await StartProject(key);
+        updateProjectRunning(key, running);
+      } catch (err) {
+        startError = err;
+      }
+
+      const latestRunning = await refreshProjectStatus(key).catch(() => {
+        if (startError) {
+          updateProjectRunning(key, false);
+        }
+        return projects.value.find((project) => project.Config.key === key)?.running ?? false;
+      });
+
+      if (!latestRunning) {
+        throw startError ?? new Error("啟動後狀態檢查未通過，服務未在執行中");
+      }
+    });
   }
 
   function stopProject(key: string) {
-    return runProjectAction(key, "停止", () => StopProject(key));
+    return runProjectAction(key, "停止", async () => {
+      let stopError: unknown = null;
+      try {
+        const running = await StopProject(key);
+        updateProjectRunning(key, running);
+      } catch (err) {
+        stopError = err;
+      }
+
+      const latestRunning = await refreshProjectStatus(key).catch(() => {
+        return projects.value.find((project) => project.Config.key === key)?.running ?? false;
+      });
+
+      if (latestRunning) {
+        throw stopError ?? new Error("停止後狀態檢查未通過，服務仍在執行中");
+      }
+    });
   }
 
   function installProject(key: string) {
@@ -135,6 +183,7 @@ export const useProjectsStore = defineStore("projects", () => {
     busyKey,
     runningCount,
     loadProjects,
+    refreshProjectStatus,
     openProject,
     startProject,
     stopProject,
