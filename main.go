@@ -5,9 +5,11 @@ import (
 	"fmt"
 	"log"
 	"log/slog"
+	"os"
 	"time"
 
 	backendapp "gbase/src/app"
+	"gbase/src/cmd/webview"
 	"gbase/src/config"
 	"gbase/src/logger"
 
@@ -22,16 +24,27 @@ func init() {
 }
 
 func main() {
+	if err := run(); err != nil {
+		log.Print(err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
 	if err := config.Initialize(); err != nil {
-		log.Fatalf("config 載入失敗：%v", err)
+		return fmt.Errorf("config 載入失敗：%w", err)
 	}
 	if err := logger.Initialize(); err != nil {
-		log.Fatalf("初始化 log 失敗：%v", err)
+		return fmt.Errorf("初始化 log 失敗：%w", err)
 	}
 	defer func() {
 		_ = logger.Close()
 	}()
 	logger.Log.Print("系統已啟動")
+	if err := webview.Preflight(); err != nil {
+		logger.Error("啟動預檢失敗：%v", err)
+		return err
+	}
 
 	backend := backendapp.New()
 
@@ -41,6 +54,12 @@ func main() {
 		Services:    backend.Services(),
 		Logger:      logger.NewSlogLogger(slog.LevelInfo),
 		LogLevel:    slog.LevelInfo,
+		WarningHandler: func(message string) {
+			logger.Warn("[WAILS:WARN] %s", message)
+		},
+		ErrorHandler: func(err error) {
+			logger.Error("[WAILS:ERROR] %v", err)
+		},
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),
 		},
@@ -72,6 +91,8 @@ func main() {
 	}()
 
 	if err := app.Run(); err != nil {
-		log.Fatal(err)
+		logger.Error("Wails 啟動失敗：%v", err)
+		return err
 	}
+	return nil
 }

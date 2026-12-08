@@ -35,6 +35,7 @@ func Initialize() error {
 			return err
 		}
 		Log = created
+		log.SetOutput(standardLogWriter{})
 	}
 	return nil
 }
@@ -51,7 +52,7 @@ func newLog(prefix string, console io.Writer) (*godailylog.Logger, error) {
 		Console:     console,
 		Flags:       flags(),
 		OnError: func(err error) {
-			log.Printf("日誌處理失敗：%v", err)
+			_, _ = os.Stderr.WriteString("日誌處理失敗：" + err.Error() + "\n")
 		},
 	})
 }
@@ -79,6 +80,7 @@ func GetLogDir() string {
 
 // Close 關閉日誌檔案
 func Close() error {
+	log.SetOutput(os.Stderr)
 	logMu.Lock()
 	defer logMu.Unlock()
 
@@ -88,4 +90,11 @@ func Close() error {
 		return err
 	}
 	return nil
+}
+
+type standardLogWriter struct{}
+
+func (standardLogWriter) Write(data []byte) (int, error) {
+	Error("[標準日誌] %s", strings.TrimSpace(string(data)))
+	return len(data), nil
 }
